@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQLMastery — Interactive SQL Learning Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14;
+  --bg2: #13161e;
+  --bg3: #1a1d28;
+  --bg4: #21253a;
+  --surface: #1e2235;
+  --surface2: #252a40;
+  --border: #2d3350;
+  --border2: #3d4468;
+  --accent: #4f7cff;
+  --accent2: #7c5cfc;
+  --accent3: #00d4aa;
+  --accent4: #ff6b6b;
+  --accent5: #ffd93d;
+  --text: #e8eaf6;
+  --text2: #9299b8;
+  --text3: #5c6380;
+  --success: #00d4aa;
+  --warning: #ffd93d;
+  --danger: #ff6b6b;
+  --info: #4f7cff;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Sora', sans-serif;
+  --radius: 8px;
+  --radius2: 12px;
+  --radius3: 16px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --glow: 0 0 20px rgba(79,124,255,0.15);
+}
+[data-theme="light"] {
+  --bg: #f0f2f8;
+  --bg2: #ffffff;
+  --bg3: #f5f7ff;
+  --bg4: #eaedfa;
+  --surface: #ffffff;
+  --surface2: #f0f2fc;
+  --border: #d8dbe8;
+  --border2: #b8bcce;
+  --text: #1a1d2e;
+  --text2: #4a4f6a;
+  --text3: #8b90aa;
+  --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  --glow: 0 0 20px rgba(79,124,255,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: var(--sans); background: var(--bg); color: var(--text); }
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* TOPBAR */
+.topbar {
+  height: 56px; min-height: 56px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 20px; gap: 16px;
+  z-index: 100;
+}
+.topbar-logo {
+  font-size: 18px; font-weight: 700; letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  background-clip: text;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  cursor: pointer;
+}
+.topbar-search {
+  flex: 1; max-width: 400px;
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 6px 12px;
+}
+.topbar-search input {
+  background: none; border: none; outline: none; flex: 1;
+  color: var(--text); font-family: var(--sans); font-size: 13px;
+}
+.topbar-search input::placeholder { color: var(--text3); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.btn-icon {
+  width: 36px; height: 36px; border-radius: var(--radius);
+  background: var(--bg3); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--text2); font-size: 16px; transition: all 0.2s;
+}
+.btn-icon:hover { background: var(--bg4); color: var(--text); border-color: var(--border2); }
+.streak-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: linear-gradient(135deg, #ff6b35, #ffd93d);
+  border-radius: 20px; padding: 4px 12px; font-size: 12px;
+  font-weight: 600; color: #fff; cursor: pointer;
+}
+.xp-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--bg3); border: 1px solid var(--accent2);
+  border-radius: 20px; padding: 4px 12px; font-size: 12px;
+  font-weight: 600; color: var(--accent2);
+}
+
+/* LAYOUT */
+.app-layout { display: flex; flex: 1; overflow: hidden; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 260px; min-width: 260px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow-y: auto; transition: width 0.3s;
+}
+.sidebar.collapsed { width: 60px; min-width: 60px; }
+.sidebar-section { padding: 12px 12px 4px; }
+.sidebar-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 1.2px;
+  color: var(--text3); text-transform: uppercase; padding: 0 8px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: var(--radius);
+  cursor: pointer; transition: all 0.15s; position: relative;
+  margin: 2px 0; color: var(--text2); font-size: 13px; font-weight: 500;
+}
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: var(--bg4); color: var(--accent); }
+.nav-item.active::before {
+  content: ''; position: absolute; left: 0; top: 50%;
+  transform: translateY(-50%); width: 3px; height: 60%;
+  background: var(--accent); border-radius: 0 3px 3px 0;
+}
+.nav-icon { font-size: 15px; min-width: 18px; text-align: center; }
+.nav-text { flex: 1; white-space: nowrap; overflow: hidden; }
+.nav-badge {
+  background: var(--accent); color: white;
+  border-radius: 10px; padding: 1px 7px; font-size: 10px; font-weight: 600;
+}
+.nav-check {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--success); display: flex; align-items: center;
+  justify-content: center; font-size: 9px; color: white;
+}
+.progress-mini {
+  margin: 2px 12px 4px;
+  height: 3px; background: var(--border);
+  border-radius: 2px; overflow: hidden;
+}
+.progress-mini-fill {
+  height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 2px; transition: width 0.5s ease;
+}
+
+/* MAIN CONTENT */
+.main { flex: 1; overflow-y: auto; background: var(--bg); }
+
+/* DASHBOARD */
+.dashboard { padding: 32px; max-width: 1200px; }
+.dashboard-hero {
+  background: linear-gradient(135deg, var(--bg2), var(--bg3));
+  border: 1px solid var(--border);
+  border-radius: var(--radius3); padding: 32px 36px;
+  margin-bottom: 28px; position: relative; overflow: hidden;
+}
+.dashboard-hero::before {
+  content: ''; position: absolute; right: -60px; top: -60px;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(79,124,255,0.12), transparent 70%);
+  pointer-events: none;
+}
+.hero-title { font-size: 28px; font-weight: 700; line-height: 1.2; margin-bottom: 8px; }
+.hero-sub { color: var(--text2); font-size: 14px; line-height: 1.6; max-width: 500px; }
+.hero-cta {
+  margin-top: 20px; display: flex; gap: 12px;
+}
+.btn-primary {
+  padding: 10px 20px; background: var(--accent); color: white;
+  border: none; border-radius: var(--radius); cursor: pointer;
+  font-size: 13px; font-weight: 600; font-family: var(--sans);
+  transition: all 0.2s;
+}
+.btn-primary:hover { background: #3d68ee; transform: translateY(-1px); }
+.btn-outline {
+  padding: 10px 20px; background: transparent; color: var(--text);
+  border: 1px solid var(--border2); border-radius: var(--radius);
+  cursor: pointer; font-size: 13px; font-weight: 500; font-family: var(--sans);
+  transition: all 0.2s;
+}
+.btn-outline:hover { background: var(--bg3); border-color: var(--accent); color: var(--accent); }
+
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 20px;
+}
+.stat-num { font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.stat-label { font-size: 12px; color: var(--text2); }
+
+.section-title {
+  font-size: 16px; font-weight: 600; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.modules-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.module-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 20px; cursor: pointer;
+  transition: all 0.2s; position: relative; overflow: hidden;
+}
+.module-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: var(--shadow); }
+.module-card.completed { border-color: var(--success); }
+.module-card.active-module { border-color: var(--accent); box-shadow: var(--glow); }
+.module-num {
+  font-size: 11px; font-weight: 700; color: var(--text3);
+  letter-spacing: 0.5px; margin-bottom: 8px;
+}
+.module-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.module-desc { font-size: 12px; color: var(--text2); line-height: 1.4; }
+.module-footer {
+  margin-top: 12px; display: flex; align-items: center; justify-content: space-between;
+}
+.module-tag {
+  font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 20px;
+}
+.tag-beginner { background: rgba(0,212,170,0.15); color: var(--success); }
+.tag-intermediate { background: rgba(255,217,61,0.15); color: var(--warning); }
+.tag-advanced { background: rgba(255,107,107,0.15); color: var(--danger); }
+.module-progress { font-size: 11px; color: var(--text3); }
+.module-icon {
+  position: absolute; right: 16px; top: 16px;
+  font-size: 22px; opacity: 0.3;
+}
+
+/* TOPIC VIEW */
+.topic-view { display: flex; height: 100%; overflow: hidden; }
+.topic-content { flex: 1; overflow-y: auto; padding: 32px; }
+.topic-sidebar { width: 280px; min-width: 280px; border-left: 1px solid var(--border); overflow-y: auto; }
+
+.topic-header { margin-bottom: 28px; }
+.topic-breadcrumb { font-size: 12px; color: var(--text3); margin-bottom: 12px; }
+.topic-breadcrumb span { color: var(--accent); cursor: pointer; }
+.topic-title { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+.topic-meta { display: flex; gap: 12px; align-items: center; font-size: 12px; color: var(--text2); }
+.difficulty-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+.tab-nav {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 4px;
+}
+.tab-btn {
+  flex: 1; padding: 8px 14px; border-radius: var(--radius);
+  cursor: pointer; border: none; background: transparent;
+  color: var(--text2); font-family: var(--sans); font-size: 13px;
+  font-weight: 500; transition: all 0.2s;
+}
+.tab-btn.active { background: var(--bg4); color: var(--text); }
+.tab-btn:hover:not(.active) { color: var(--text); }
+
+/* CONTENT BLOCKS */
+.content-block { margin-bottom: 28px; }
+.block-title {
+  font-size: 15px; font-weight: 600; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.block-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 8px;
+  border-radius: 20px; letter-spacing: 0.5px;
+}
+.badge-interview { background: rgba(255,217,61,0.2); color: var(--warning); }
+.badge-viva { background: rgba(124,92,252,0.2); color: var(--accent2); }
+
+.definition-box {
+  background: linear-gradient(135deg, rgba(79,124,255,0.08), rgba(124,92,252,0.05));
+  border: 1px solid rgba(79,124,255,0.25);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius); padding: 16px 20px;
+  font-size: 14px; line-height: 1.7; color: var(--text);
+}
+.definition-box strong { color: var(--accent); }
+
+.info-box {
+  background: rgba(0,212,170,0.06);
+  border: 1px solid rgba(0,212,170,0.2);
+  border-radius: var(--radius); padding: 14px 18px;
+  font-size: 13px; line-height: 1.6; color: var(--text2);
+  margin: 12px 0;
+}
+.warning-box {
+  background: rgba(255,217,61,0.06);
+  border: 1px solid rgba(255,217,61,0.2);
+  border-radius: var(--radius); padding: 14px 18px;
+  font-size: 13px; line-height: 1.6; color: var(--text2);
+}
+
+/* CODE BLOCKS */
+.code-block {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius2); overflow: hidden; margin: 12px 0;
+}
+.code-header {
+  background: var(--bg3); border-bottom: 1px solid var(--border);
+  padding: 8px 16px; display: flex; align-items: center;
+  justify-content: space-between;
+}
+.code-lang { font-size: 11px; font-weight: 600; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
+.code-copy {
+  font-size: 11px; color: var(--text3); cursor: pointer; padding: 2px 8px;
+  border-radius: 4px; transition: all 0.2s;
+}
+.code-copy:hover { color: var(--accent); background: rgba(79,124,255,0.1); }
+.code-body { padding: 16px; overflow-x: auto; }
+.code-body pre {
+  font-family: var(--mono); font-size: 13px; line-height: 1.6;
+  color: var(--text); white-space: pre;
+}
+.kw { color: #c792ea; font-weight: 500; }
+.fn { color: #82aaff; }
+.str { color: #c3e88d; }
+.num { color: #f78c6c; }
+.cmt { color: var(--text3); font-style: italic; }
+.tbl { color: #ffcb6b; }
+.op { color: #89ddff; }
+
+/* SQL EDITOR */
+.editor-panel {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius2); overflow: hidden; margin: 16px 0;
+}
+.editor-header {
+  background: var(--bg3); border-bottom: 1px solid var(--border);
+  padding: 10px 16px; display: flex; align-items: center; gap: 12px;
+}
+.editor-title { font-size: 13px; font-weight: 600; flex: 1; }
+.btn-run {
+  padding: 6px 16px; background: var(--success); color: #0d1117;
+  border: none; border-radius: var(--radius); cursor: pointer;
+  font-family: var(--sans); font-size: 12px; font-weight: 700;
+  transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+}
+.btn-run:hover { background: #00f0c0; }
+.btn-reset {
+  padding: 6px 12px; background: transparent; color: var(--text2);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  cursor: pointer; font-family: var(--sans); font-size: 12px;
+  transition: all 0.2s;
+}
+.btn-reset:hover { border-color: var(--accent); color: var(--accent); }
+.editor-textarea {
+  width: 100%; min-height: 120px; padding: 16px;
+  background: var(--bg2); border: none; outline: none;
+  color: var(--text); font-family: var(--mono); font-size: 13px;
+  line-height: 1.6; resize: vertical;
+}
+.output-panel {
+  border-top: 1px solid var(--border);
+  min-height: 80px; max-height: 280px; overflow: auto;
+}
+.output-header {
+  padding: 8px 16px; background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px; font-weight: 600; color: var(--text3);
+  letter-spacing: 0.5px; text-transform: uppercase;
+  display: flex; align-items: center; gap: 8px;
+}
+.output-status { width: 6px; height: 6px; border-radius: 50%; }
+.status-ok { background: var(--success); }
+.status-err { background: var(--danger); }
+.output-table-wrap { overflow-x: auto; padding: 12px; }
+.output-table {
+  width: max-content; min-width: 100%;
+  border-collapse: collapse; font-size: 12px; font-family: var(--mono);
+}
+.output-table th {
+  padding: 6px 14px; background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text2); font-weight: 600; text-align: left;
+  font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;
+}
+.output-table td {
+  padding: 6px 14px; border: 1px solid var(--border);
+  color: var(--text); font-size: 12px;
+}
+.output-table tr:hover td { background: var(--bg3); }
+.output-error { padding: 16px; color: var(--danger); font-family: var(--mono); font-size: 12px; }
+.output-empty { padding: 24px; text-align: center; color: var(--text3); font-size: 13px; }
+.output-affected { padding: 12px 16px; color: var(--success); font-size: 12px; font-family: var(--mono); }
+
+/* PRACTICE */
+.practice-panel { padding: 0; }
+.practice-filters {
+  display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;
+}
+.filter-btn {
+  padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500;
+  cursor: pointer; border: 1px solid var(--border); background: var(--bg2);
+  color: var(--text2); transition: all 0.2s; font-family: var(--sans);
+}
+.filter-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+.problem-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 20px; margin-bottom: 12px;
+  cursor: pointer; transition: all 0.2s;
+}
+.problem-card:hover { border-color: var(--border2); }
+.problem-card.expanded { border-color: var(--accent); }
+.problem-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.problem-meta { display: flex; gap: 10px; margin-bottom: 10px; }
+.problem-desc { font-size: 13px; color: var(--text2); line-height: 1.5; }
+.hint-box {
+  margin-top: 12px; padding: 12px;
+  background: rgba(255,217,61,0.06); border: 1px solid rgba(255,217,61,0.2);
+  border-radius: var(--radius); font-size: 12px; color: var(--text2);
+}
+.solution-box {
+  margin-top: 12px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+
+/* QUIZ */
+.quiz-panel { padding: 0; }
+.quiz-start {
+  text-align: center; padding: 60px 40px;
+}
+.quiz-start h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.quiz-start p { color: var(--text2); font-size: 14px; margin-bottom: 24px; }
+.quiz-question { margin-bottom: 20px; }
+.quiz-q-text { font-size: 15px; font-weight: 600; margin-bottom: 16px; line-height: 1.5; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-option {
+  padding: 12px 16px; border: 1px solid var(--border);
+  border-radius: var(--radius); cursor: pointer; font-size: 13px;
+  transition: all 0.2s; background: var(--surface); color: var(--text);
+  text-align: left;
+}
+.quiz-option:hover:not(.disabled) { border-color: var(--accent); background: rgba(79,124,255,0.06); }
+.quiz-option.selected { border-color: var(--accent); background: rgba(79,124,255,0.1); color: var(--accent); }
+.quiz-option.correct { border-color: var(--success); background: rgba(0,212,170,0.1); color: var(--success); }
+.quiz-option.wrong { border-color: var(--danger); background: rgba(255,107,107,0.1); color: var(--danger); }
+.quiz-option.disabled { cursor: not-allowed; opacity: 0.7; }
+.quiz-timer {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 8px 16px;
+  font-size: 13px; font-weight: 600; font-family: var(--mono);
+}
+.quiz-progress-bar {
+  height: 4px; background: var(--border); border-radius: 2px; margin-bottom: 24px; overflow: hidden;
+}
+.quiz-progress-fill { height: 100%; background: var(--accent); transition: width 0.3s; }
+.quiz-result { text-align: center; padding: 40px; }
+.result-score { font-size: 64px; font-weight: 700; margin-bottom: 4px; }
+.result-grade { font-size: 18px; color: var(--text2); margin-bottom: 24px; }
+
+/* FLOWCHART */
+.flowchart {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 20px; margin: 12px 0; overflow-x: auto;
+}
+.fc-node {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 8px 16px; border-radius: var(--radius); border: 1px solid;
+  font-size: 12px; font-weight: 500; font-family: var(--mono);
+  white-space: nowrap;
+}
+.fc-start { background: rgba(0,212,170,0.12); border-color: var(--success); color: var(--success); }
+.fc-process { background: rgba(79,124,255,0.1); border-color: var(--accent); color: var(--accent); }
+.fc-decision { background: rgba(255,217,61,0.1); border-color: var(--warning); color: var(--warning); border-radius: 4px; }
+.fc-end { background: rgba(124,92,252,0.1); border-color: var(--accent2); color: var(--accent2); }
+.fc-arrow { color: var(--text3); font-size: 18px; display: flex; align-items: center; }
+
+/* TOPIC SIDEBAR */
+.topic-sidebar-inner { padding: 16px; }
+.sidebar-widget {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius2); padding: 16px; margin-bottom: 12px;
+}
+.sw-title { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.cheat-item { font-size: 12px; font-family: var(--mono); padding: 3px 0; color: var(--text2); border-bottom: 1px solid var(--border); }
+.cheat-item:last-child { border-bottom: none; }
+.cheat-item span { color: var(--accent); }
+.related-link {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 0; font-size: 13px; color: var(--text2);
+  cursor: pointer; transition: color 0.2s;
+}
+.related-link:hover { color: var(--accent); }
+
+/* BOOKMARKS */
+.bookmark-btn {
+  padding: 6px 12px; background: transparent;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text2); cursor: pointer; font-size: 12px;
+  transition: all 0.2s; font-family: var(--sans);
+}
+.bookmark-btn.bookmarked { background: rgba(255,217,61,0.1); border-color: var(--warning); color: var(--warning); }
+
+/* PRACTICE CODE SECTION */
+.fill-blank {
+  font-family: var(--mono); font-size: 13px; line-height: 1.8;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px;
+}
+.blank-input {
+  display: inline-block; min-width: 80px;
+  border: none; border-bottom: 2px solid var(--accent);
+  background: rgba(79,124,255,0.08); color: var(--accent);
+  font-family: var(--mono); font-size: 13px; outline: none;
+  padding: 0 4px; border-radius: 2px;
+}
+
+/* LOADING */
+.loading { display: flex; align-items: center; justify-content: center; height: 200px; color: var(--text3); font-size: 14px; gap: 8px; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* MISC */
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tag {
+  font-size: 11px; padding: 3px 10px; border-radius: 20px;
+  background: var(--bg3); border: 1px solid var(--border); color: var(--text2);
+}
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.example-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px; font-size: 13px;
+}
+.example-card .example-title { font-weight: 600; margin-bottom: 6px; color: var(--accent); }
+.example-card .example-text { color: var(--text2); line-height: 1.5; font-size: 12px; }
+
+@media (max-width: 900px) {
+  .modules-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .topic-view { flex-direction: column; }
+  .topic-sidebar { width: 100%; min-width: 0; border-left: none; border-top: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ─── DATA: All 16 SQL Topics ─────────────────────────────────────────────────
+const TOPICS = [
+  {
+    id: 1, title: "Overview of SQL", icon: "🗄️", tag: "beginner",
+    desc: "What SQL is, history, dialects, and the SQL sublanguages",
+    definition: "SQL (Structured Query Language) is a domain-specific declarative language used to manage, query, and manipulate relational databases. It is standardized by ANSI/ISO and consists of sublanguages: DDL (Data Definition), DML (Data Manipulation), DCL (Data Control), and TCL (Transaction Control).",
+    vivaPoints: [
+      "SQL = Structured Query Language; it is declarative, not procedural",
+      "DDL: CREATE, ALTER, DROP, TRUNCATE — defines schema",
+      "DML: SELECT, INSERT, UPDATE, DELETE — manipulates data",
+      "DCL: GRANT, REVOKE — controls permissions",
+      "TCL: COMMIT, ROLLBACK, SAVEPOINT — manages transactions",
+      "RDBMS = Relational Database Management System",
+      "SQL is case-insensitive for keywords but case-sensitive for data"
+    ],
+    syntax: `-- DDL
+CREATE TABLE employees (id INT, name VARCHAR(100));
+ALTER TABLE employees ADD COLUMN salary DECIMAL(10,2);
+DROP TABLE employees;
+
+-- DML
+SELECT * FROM employees;
+INSERT INTO employees VALUES (1, 'Alice', 75000);
+UPDATE employees SET salary = 80000 WHERE id = 1;
+DELETE FROM employees WHERE id = 1;
+
+-- DCL
+GRANT SELECT ON employees TO user1;
+REVOKE SELECT ON employees FROM user1;`,
+    examples: [
+      { title: "Basic SELECT", sql: "SELECT name, salary FROM employees WHERE salary > 50000;" },
+      { title: "DDL Example", sql: "CREATE TABLE products (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  price REAL\n);" }
+    ],
+    realWorld: "SQL powers every major application — from e-commerce orders to hospital records, banking transactions to social media analytics.",
+    flowchart: [
+      ["User Query", "fc-start"], ["→", "fc-arrow"], ["SQL Parser", "fc-process"],
+      ["→", "fc-arrow"], ["Query Optimizer", "fc-decision"],
+      ["→", "fc-arrow"], ["Execution Engine", "fc-process"],
+      ["→", "fc-arrow"], ["Result Set", "fc-end"]
+    ],
+    cheatsheet: [
+      { cmd: "SELECT", desc: "Retrieve data" },
+      { cmd: "INSERT", desc: "Add rows" },
+      { cmd: "UPDATE", desc: "Modify rows" },
+      { cmd: "DELETE", desc: "Remove rows" },
+      { cmd: "CREATE", desc: "Create objects" },
+    ],
+    relatedTopics: [2, 3, 4],
+    defaultQuery: "-- Try SQL here!\nSELECT 'Hello, SQL!' AS greeting, 2024 AS year;",
+    quizzes: [
+      { q: "What does DDL stand for?", opts: ["Data Definition Language","Data Display Language","Dynamic Definition Logic","Data Driven Language"], ans: 0 },
+      { q: "Which command retrieves data?", opts: ["INSERT","DELETE","SELECT","UPDATE"], ans: 2 },
+      { q: "Which sublanguage handles permissions?", opts: ["DDL","DML","DCL","TCL"], ans: 2 },
+      { q: "SQL was developed by?", opts: ["Microsoft","IBM","Oracle","Google"], ans: 1 },
+    ],
+    problems: [
+      { title: "Write your first SELECT", difficulty: "beginner", desc: "Write a query to select all columns from the employees table.", hint: "Use SELECT * FROM table_name", solution: "SELECT * FROM employees;" },
+      { title: "Filter with WHERE", difficulty: "intermediate", desc: "Retrieve employees with a salary greater than 60000.", hint: "Use WHERE clause with a comparison operator", solution: "SELECT * FROM employees WHERE salary > 60000;" },
+      { title: "Multi-table overview", difficulty: "advanced", desc: "List all tables and their row counts in a database (conceptual).", hint: "Use information_schema.tables", solution: "SELECT table_name, table_rows FROM information_schema.tables WHERE table_schema = 'mydb';" },
+    ]
+  },
+  {
+    id: 2, title: "Database Concepts", icon: "🏗️", tag: "beginner",
+    desc: "Schemas, tables, relationships, normalization, ACID properties",
+    definition: "A relational database organizes data into tables (relations) consisting of rows (tuples) and columns (attributes). Key concepts include: Primary Key (uniquely identifies a row), Foreign Key (links tables), Normalization (reduces redundancy), and ACID properties (Atomicity, Consistency, Isolation, Durability) for reliable transactions.",
+    vivaPoints: [
+      "Primary Key: uniquely identifies each row; cannot be NULL",
+      "Foreign Key: references primary key in another table; enforces referential integrity",
+      "1NF: atomic values; 2NF: no partial dependency; 3NF: no transitive dependency",
+      "ACID — Atomicity (all or nothing), Consistency (valid state), Isolation (concurrent transactions), Durability (committed data persists)",
+      "Schema = logical structure of the database",
+      "Cardinality: one-to-one, one-to-many, many-to-many relationships",
+      "Entity = real-world object; Attribute = property of entity"
+    ],
+    syntax: `-- Creating related tables
+CREATE TABLE departments (
+  dept_id   INTEGER PRIMARY KEY,
+  dept_name TEXT NOT NULL
+);
+
+CREATE TABLE employees (
+  emp_id    INTEGER PRIMARY KEY,
+  name      TEXT NOT NULL,
+  salary    REAL DEFAULT 0,
+  dept_id   INTEGER,
+  FOREIGN KEY (dept_id) REFERENCES departments(dept_id)
+);`,
+    examples: [
+      { title: "1NF Table", sql: "-- Non-atomic: phones='123,456'\n-- 1NF: separate rows per phone\nSELECT emp_id, phone FROM emp_phones;" },
+      { title: "Referential Integrity", sql: "-- This will fail if dept_id=99 doesn't exist\nINSERT INTO employees VALUES (1,'Alice',50000, 99);" }
+    ],
+    realWorld: "Proper database design prevents data anomalies. Normalization is critical in ERP, CRM, and banking systems.",
+    flowchart: [
+      ["Entity", "fc-start"], ["→", "fc-arrow"], ["Attributes", "fc-process"],
+      ["→", "fc-arrow"], ["Relationships", "fc-decision"],
+      ["→", "fc-arrow"], ["Schema Design", "fc-process"],
+      ["→", "fc-arrow"], ["Normalized DB", "fc-end"]
+    ],
+    cheatsheet: [
+      { cmd: "PK", desc: "Unique row ID" },
+      { cmd: "FK", desc: "Link between tables" },
+      { cmd: "1NF/2NF/3NF", desc: "Normal forms" },
+      { cmd: "ACID", desc: "Transaction props" },
+    ],
+    relatedTopics: [1, 11, 3],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS departments(dept_id INTEGER PRIMARY KEY, dept_name TEXT);\nCREATE TABLE IF NOT EXISTS employees(emp_id INTEGER PRIMARY KEY, name TEXT, salary REAL, dept_id INTEGER);\nINSERT OR IGNORE INTO departments VALUES (1,'Engineering'),(2,'Sales');\nINSERT OR IGNORE INTO employees VALUES (1,'Alice',80000,1),(2,'Bob',60000,2),(3,'Charlie',90000,1);\nSELECT e.name, d.dept_name, e.salary FROM employees e JOIN departments d ON e.dept_id=d.dept_id;",
+    quizzes: [
+      { q: "Which property ensures a transaction is 'all or nothing'?", opts: ["Consistency","Atomicity","Isolation","Durability"], ans: 1 },
+      { q: "A table in 3NF must have no transitive dependency and must be in?", opts: ["1NF only","2NF","BCNF","4NF"], ans: 1 },
+      { q: "What does a Foreign Key reference?", opts: ["Any column","A unique index","Primary key of another table","NULL values"], ans: 2 },
+    ],
+    problems: [
+      { title: "Design a schema", difficulty: "beginner", desc: "Create tables for a library system with books and authors.", hint: "Books have a foreign key to authors", solution: "CREATE TABLE authors(id INT PRIMARY KEY, name TEXT);\nCREATE TABLE books(id INT PRIMARY KEY, title TEXT, author_id INT, FOREIGN KEY(author_id) REFERENCES authors(id));" },
+      { title: "Spot the normalization issue", difficulty: "intermediate", desc: "A table has columns: order_id, customer_name, customer_email, product_name. What normal form is violated?", hint: "customer info depends only on customer, not order", solution: "-- 2NF violated: customer data is partially dependent.\n-- Fix: separate customers table\nCREATE TABLE customers(cust_id INT PRIMARY KEY, name TEXT, email TEXT);\nCREATE TABLE orders(order_id INT PRIMARY KEY, cust_id INT, product_name TEXT);" },
+    ]
+  },
+  {
+    id: 3, title: "Data Types", icon: "🔢", tag: "beginner",
+    desc: "Numeric, string, date/time, boolean, and special data types",
+    definition: "SQL data types define the kind of data a column can store. Major categories include: Numeric (INT, DECIMAL, FLOAT), Character (CHAR, VARCHAR, TEXT), Date/Time (DATE, TIME, DATETIME, TIMESTAMP), Boolean (BOOLEAN/BIT), and special types like BLOB, JSON, UUID. Choosing the right data type is critical for storage efficiency and query performance.",
+    vivaPoints: [
+      "INT/INTEGER: whole numbers; BIGINT for large counts",
+      "DECIMAL(p,s): exact numeric with precision p, scale s — use for money",
+      "FLOAT/REAL: approximate floating point — avoid for currency",
+      "CHAR(n): fixed-length string, pads with spaces",
+      "VARCHAR(n): variable-length string, more efficient than CHAR",
+      "DATE: 'YYYY-MM-DD'; DATETIME/TIMESTAMP includes time",
+      "NULL ≠ 0 ≠ '': NULL means unknown/absent value"
+    ],
+    syntax: `CREATE TABLE sample_types (
+  id          INTEGER,          -- whole number
+  name        VARCHAR(100),     -- variable string
+  score       DECIMAL(5,2),     -- 999.99 max
+  ratio       REAL,             -- approx float
+  birth_date  DATE,             -- YYYY-MM-DD
+  created_at  DATETIME,         -- YYYY-MM-DD HH:MM:SS
+  is_active   INTEGER,          -- 0=false, 1=true (SQLite)
+  notes       TEXT              -- unlimited text
+);`,
+    examples: [
+      { title: "Type casting", sql: "SELECT CAST('42' AS INTEGER) + 8 AS result;\nSELECT CAST(3.14 AS TEXT) AS pi_text;" },
+      { title: "Date operations", sql: "SELECT DATE('now') AS today,\n  DATE('now','-7 days') AS last_week;" }
+    ],
+    realWorld: "Wrong data types cause storage bloat and bugs. DECIMAL is mandatory for financial calculations; VARCHAR over CHAR saves space in modern systems.",
+    flowchart: [
+      ["SQL Column", "fc-start"], ["→", "fc-arrow"], ["Numeric?", "fc-decision"],
+      ["→", "fc-arrow"], ["String?", "fc-decision"],
+      ["→", "fc-arrow"], ["DateTime?", "fc-decision"],
+      ["→", "fc-arrow"], ["Choose Type", "fc-end"]
+    ],
+    cheatsheet: [
+      { cmd: "INTEGER", desc: "Whole number" },
+      { cmd: "REAL/FLOAT", desc: "Approximate float" },
+      { cmd: "DECIMAL(p,s)", desc: "Exact numeric" },
+      { cmd: "VARCHAR(n)", desc: "Variable string" },
+      { cmd: "DATE/DATETIME", desc: "Date & time" },
+    ],
+    relatedTopics: [1, 8, 9],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS type_demo(id INT, name VARCHAR(50), score DECIMAL(5,2), joined DATE);\nINSERT OR IGNORE INTO type_demo VALUES(1,'Alice',98.5,'2023-01-15'),(2,'Bob',76.0,'2023-03-22');\nSELECT id, name, score, joined, TYPEOF(score) AS score_type FROM type_demo;",
+    quizzes: [
+      { q: "Which type is best for storing monetary values?", opts: ["FLOAT","REAL","DECIMAL","INTEGER"], ans: 2 },
+      { q: "CHAR(10) vs VARCHAR(10): which pads with spaces?", opts: ["VARCHAR","CHAR","Both","Neither"], ans: 1 },
+      { q: "NULL in SQL means?", opts: ["Zero","Empty string","Unknown/absent","False"], ans: 2 },
+    ],
+    problems: [
+      { title: "Design proper types", difficulty: "beginner", desc: "Choose correct data types: employee salary, full name, hire date, is_manager flag.", hint: "Salary needs exact decimals; flag is boolean/integer", solution: "-- salary DECIMAL(10,2), name VARCHAR(100), hire_date DATE, is_manager INTEGER (0/1)" },
+      { title: "Type casting puzzle", difficulty: "intermediate", desc: "Write a query that adds 5 to '10' (stored as text) to get 15.", hint: "Use CAST or implicit conversion", solution: "SELECT CAST('10' AS INTEGER) + 5 AS result;" },
+    ]
+  },
+  {
+    id: 4, title: "Operators", icon: "⚙️", tag: "beginner",
+    desc: "Arithmetic, comparison, logical, bitwise, and special SQL operators",
+    definition: "SQL operators are symbols or keywords used to perform operations on data. Categories: Arithmetic (+,-,*,/,%), Comparison (=,<>,<,>,<=,>=), Logical (AND, OR, NOT), Range (BETWEEN), Membership (IN), Pattern (LIKE, GLOB), NULL-check (IS NULL, IS NOT NULL), and Existence (EXISTS).",
+    vivaPoints: [
+      "AND has higher precedence than OR; use parentheses to clarify",
+      "BETWEEN a AND b is inclusive of both a and b",
+      "LIKE: % matches any sequence of chars; _ matches exactly one char",
+      "IN: equivalent to multiple OR conditions; more readable",
+      "IS NULL checks for NULL (not = NULL, which always returns false)",
+      "EXISTS returns true if subquery returns at least one row",
+      "NOT IN with NULLs is dangerous — returns no rows if sublist has a NULL"
+    ],
+    syntax: `-- Comparison & logical
+SELECT * FROM employees
+WHERE salary BETWEEN 40000 AND 80000
+  AND department IN ('Engineering','Sales')
+  AND name LIKE 'A%'
+  AND manager_id IS NOT NULL;
+
+-- Arithmetic
+SELECT name, salary * 1.1 AS raised_salary,
+       salary - 1000 AS adjusted
+FROM employees;
+
+-- EXISTS
+SELECT name FROM employees e
+WHERE EXISTS (
+  SELECT 1 FROM orders o WHERE o.emp_id = e.id
+);`,
+    examples: [
+      { title: "LIKE patterns", sql: "SELECT name FROM employees\nWHERE name LIKE 'J%'    -- starts with J\n   OR name LIKE '%son'  -- ends with son\n   OR name LIKE '_ob';  -- 3 chars, ends ob" },
+      { title: "IN vs multiple OR", sql: "-- Equivalent:\nSELECT * FROM products WHERE category IN ('A','B','C');\nSELECT * FROM products WHERE category='A' OR category='B' OR category='C';" }
+    ],
+    realWorld: "Operators power every WHERE clause in production queries — from filtering transactions to finding active users. Knowing LIKE patterns is essential for search features.",
+    flowchart: [],
+    cheatsheet: [
+      { cmd: "BETWEEN a AND b", desc: "Inclusive range" },
+      { cmd: "IN (list)", desc: "Match any value" },
+      { cmd: "LIKE '%x%'", desc: "Pattern match" },
+      { cmd: "IS NULL", desc: "Check for NULL" },
+      { cmd: "EXISTS", desc: "Subquery check" },
+    ],
+    relatedTopics: [10, 12, 1],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS products(id INT, name TEXT, price REAL, category TEXT);\nINSERT OR IGNORE INTO products VALUES(1,'Widget A',29.99,'Electronics'),(2,'Gizmo B',9.99,'Toys'),(3,'Gadget C',99.99,'Electronics'),(4,'Item D',4.99,'Toys'),(5,'Tool E',49.99,'Hardware');\nSELECT name, price FROM products\nWHERE price BETWEEN 10 AND 60\n  AND category IN ('Electronics','Hardware')\nORDER BY price;",
+    quizzes: [
+      { q: "Which pattern matches names starting with 'Jo'?", opts: ["LIKE 'Jo'","LIKE 'Jo%'","LIKE '%Jo'","LIKE '_Jo'"], ans: 1 },
+      { q: "BETWEEN 5 AND 10 includes:", opts: ["5 and 10 only","5 to 10 inclusive","6 to 9 only","None"], ans: 1 },
+      { q: "What's wrong with: WHERE col = NULL?", opts: ["Nothing","= doesn't work with NULL; use IS NULL","NULL needs quotes","Syntax error"], ans: 1 },
+    ],
+    problems: [
+      { title: "Filter with operators", difficulty: "beginner", desc: "Find all products priced between $10 and $50 in the 'Electronics' category.", hint: "Combine BETWEEN and IN or =", solution: "SELECT * FROM products WHERE price BETWEEN 10 AND 50 AND category='Electronics';" },
+      { title: "Pattern search", difficulty: "intermediate", desc: "Find employees whose name starts with 'J' or ends with 'son'.", hint: "Use LIKE with OR", solution: "SELECT * FROM employees WHERE name LIKE 'J%' OR name LIKE '%son';" },
+    ]
+  },
+  {
+    id: 5, title: "Indexes", icon: "📑", tag: "intermediate",
+    desc: "B-tree indexes, composite indexes, covering indexes, performance",
+    definition: "An index is a data structure (typically a B-tree) that improves the speed of data retrieval operations on a database table at the cost of additional storage space and slower write operations. Types include: Single-column, Composite (multi-column), Unique, Partial, Covering, and Full-text indexes.",
+    vivaPoints: [
+      "Index = sorted B-tree on columns; binary search instead of full table scan",
+      "Unique index enforces uniqueness AND speeds up lookups",
+      "Composite index (a,b) helps queries on a alone or (a AND b), not b alone — leftmost prefix rule",
+      "Covering index: query columns all in index → no table lookup needed",
+      "INDEX on high-cardinality columns (IDs, emails) is most effective",
+      "Too many indexes slow down INSERT/UPDATE/DELETE",
+      "EXPLAIN / EXPLAIN QUERY PLAN shows if an index is being used"
+    ],
+    syntax: `-- Create indexes
+CREATE INDEX idx_emp_salary ON employees(salary);
+CREATE UNIQUE INDEX idx_emp_email ON employees(email);
+CREATE INDEX idx_emp_dept_sal ON employees(dept_id, salary);
+
+-- Drop index
+DROP INDEX idx_emp_salary;
+
+-- Check index usage (SQLite)
+EXPLAIN QUERY PLAN
+SELECT * FROM employees WHERE salary > 70000;`,
+    examples: [
+      { title: "Without index", sql: "-- Full table scan: O(n)\nSELECT * FROM orders WHERE customer_id = 12345;\n-- With index on customer_id: O(log n)" },
+      { title: "Composite index rule", sql: "-- index on (last_name, first_name)\n-- Uses index: WHERE last_name='Smith'\n-- Uses index: WHERE last_name='Smith' AND first_name='John'\n-- Does NOT use index: WHERE first_name='John' only" }
+    ],
+    realWorld: "Indexes are the #1 performance optimization in production databases. A missing index on a foreign key can cause O(n) joins instead of O(log n).",
+    flowchart: [
+      ["Query", "fc-start"], ["→", "fc-arrow"], ["Index Exists?", "fc-decision"],
+      ["→", "fc-arrow"], ["B-tree Lookup", "fc-process"],
+      ["→", "fc-arrow"], ["Row Pointer", "fc-process"],
+      ["→", "fc-arrow"], ["Data Page", "fc-end"]
+    ],
+    cheatsheet: [
+      { cmd: "CREATE INDEX", desc: "Build index" },
+      { cmd: "UNIQUE INDEX", desc: "Enforce unique" },
+      { cmd: "EXPLAIN", desc: "Show query plan" },
+      { cmd: "DROP INDEX", desc: "Remove index" },
+    ],
+    relatedTopics: [2, 10, 7],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS orders(order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT OR IGNORE INTO orders VALUES(1,101,250.0,'shipped'),(2,102,80.0,'pending'),(3,101,400.0,'delivered'),(4,103,120.0,'shipped');\nCREATE INDEX IF NOT EXISTS idx_orders_cust ON orders(customer_id);\nEXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id=101;",
+    quizzes: [
+      { q: "What data structure does most DB indexes use?", opts: ["Hash table","Red-black tree","B-tree","Linked list"], ans: 2 },
+      { q: "Index on (a,b,c). Which query CANNOT use it?", opts: ["WHERE a=1","WHERE a=1 AND b=2","WHERE b=2 AND c=3 (no a)","WHERE a=1 AND b=2 AND c=3"], ans: 2 },
+      { q: "Too many indexes on a table cause?", opts: ["Faster reads only","Slower writes","Smaller storage","No effect"], ans: 1 },
+    ],
+    problems: [
+      { title: "Create the right index", difficulty: "beginner", desc: "Create an index to speed up: SELECT * FROM customers WHERE email = 'x@y.com'", hint: "Single column index on email", solution: "CREATE UNIQUE INDEX idx_cust_email ON customers(email);" },
+      { title: "Composite index design", difficulty: "advanced", desc: "Design the best index for: WHERE dept_id=5 AND salary > 60000 ORDER BY hire_date", hint: "Put equality columns first, then range column", solution: "CREATE INDEX idx_emp_dept_sal ON employees(dept_id, salary, hire_date);" },
+    ]
+  },
+  {
+    id: 6, title: "Set Operations", icon: "∪", tag: "intermediate",
+    desc: "UNION, UNION ALL, INTERSECT, EXCEPT/MINUS",
+    definition: "Set operations combine result sets from multiple SELECT queries. UNION combines and removes duplicates; UNION ALL keeps all rows including duplicates (faster). INTERSECT returns only rows present in both results. EXCEPT (MINUS in Oracle) returns rows in the first query not in the second. All queries must have the same number of columns and compatible data types.",
+    vivaPoints: [
+      "UNION removes duplicates (like SELECT DISTINCT); UNION ALL keeps duplicates",
+      "UNION ALL is faster than UNION — no deduplication step",
+      "INTERSECT = rows in both queries (set intersection)",
+      "EXCEPT/MINUS = rows in first query but NOT in second",
+      "All queries in set operation must have same column count and compatible types",
+      "Column names in result come from the FIRST query",
+      "ORDER BY goes at the end, after all UNION clauses"
+    ],
+    syntax: `-- UNION (removes duplicates)
+SELECT city FROM customers
+UNION
+SELECT city FROM suppliers;
+
+-- UNION ALL (keeps duplicates, faster)
+SELECT city FROM customers
+UNION ALL
+SELECT city FROM suppliers;
+
+-- INTERSECT (both)
+SELECT product_id FROM orders_2023
+INTERSECT
+SELECT product_id FROM orders_2024;
+
+-- EXCEPT (difference)
+SELECT customer_id FROM all_customers
+EXCEPT
+SELECT customer_id FROM active_customers;`,
+    examples: [
+      { title: "Find common customers", sql: "SELECT customer_id FROM web_orders\nINTERSECT\nSELECT customer_id FROM store_orders;\n-- Customers who ordered both online AND in-store" },
+      { title: "Lapsed customers", sql: "SELECT id FROM customers_2022\nEXCEPT\nSELECT id FROM customers_2023;\n-- Who bought in 2022 but NOT in 2023" }
+    ],
+    realWorld: "Set operations are used in analytics for cohort analysis, finding churned users, finding cross-channel customers, and reconciling reports.",
+    flowchart: [],
+    cheatsheet: [
+      { cmd: "UNION", desc: "Combine, unique" },
+      { cmd: "UNION ALL", desc: "Combine, all rows" },
+      { cmd: "INTERSECT", desc: "Common rows" },
+      { cmd: "EXCEPT", desc: "Difference" },
+    ],
+    relatedTopics: [1, 7, 10],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS web_orders(cust_id INT, product TEXT);\nCREATE TABLE IF NOT EXISTS store_orders(cust_id INT, product TEXT);\nINSERT OR IGNORE INTO web_orders VALUES(1,'Widget'),(2,'Gizmo'),(3,'Tool');\nINSERT OR IGNORE INTO store_orders VALUES(2,'Gizmo'),(3,'Tool'),(4,'Gadget');\n\n-- UNION ALL (with duplicates)\nSELECT cust_id, product, 'web' AS source FROM web_orders\nUNION ALL\nSELECT cust_id, product, 'store' AS source FROM store_orders;",
+    quizzes: [
+      { q: "UNION vs UNION ALL: which is faster?", opts: ["UNION","UNION ALL","Same speed","Depends on DB"], ans: 1 },
+      { q: "INTERSECT returns rows that are in:", opts: ["First query only","Second query only","Both queries","Neither query"], ans: 2 },
+      { q: "Which set op finds customers NOT in 2024?", opts: ["UNION","INTERSECT","EXCEPT","UNION ALL"], ans: 2 },
+    ],
+    problems: [
+      { title: "Combine product lists", difficulty: "beginner", desc: "Combine web_orders and store_orders without duplicates.", hint: "Use UNION", solution: "SELECT cust_id, product FROM web_orders UNION SELECT cust_id, product FROM store_orders;" },
+      { title: "Find exclusive online customers", difficulty: "intermediate", desc: "Find customers who ordered online but never in the store.", hint: "Use EXCEPT", solution: "SELECT cust_id FROM web_orders EXCEPT SELECT cust_id FROM store_orders;" },
+    ]
+  },
+  {
+    id: 7, title: "Joins", icon: "🔗", tag: "intermediate",
+    desc: "INNER JOIN, LEFT/RIGHT/FULL OUTER JOIN, CROSS JOIN, SELF JOIN",
+    definition: "A JOIN combines rows from two or more tables based on a related column. Types: INNER JOIN returns matching rows from both tables. LEFT JOIN returns all rows from left + matches from right (NULLs for no match). RIGHT JOIN is the reverse. FULL OUTER JOIN returns all rows from both (NULLs where no match). CROSS JOIN is the cartesian product. SELF JOIN joins a table with itself.",
+    vivaPoints: [
+      "INNER JOIN: only matching rows in both tables",
+      "LEFT JOIN: all from left table; right side is NULL if no match",
+      "FULL OUTER JOIN: all rows from both tables (SQLite: simulate with UNION of LEFT+RIGHT)",
+      "SELF JOIN: join a table with itself using aliases; used for hierarchy queries",
+      "CROSS JOIN: every row of A × every row of B (m×n rows) — use with care",
+      "JOIN ON specifies condition; JOIN USING specifies common column name",
+      "Always use table aliases in multi-table JOINs for readability"
+    ],
+    syntax: `-- INNER JOIN
+SELECT e.name, d.dept_name
+FROM employees e
+INNER JOIN departments d ON e.dept_id = d.dept_id;
+
+-- LEFT JOIN (all employees, even w/o department)
+SELECT e.name, d.dept_name
+FROM employees e
+LEFT JOIN departments d ON e.dept_id = d.dept_id;
+
+-- SELF JOIN (employee + their manager)
+SELECT e.name AS employee, m.name AS manager
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.emp_id;
+
+-- CROSS JOIN
+SELECT a.color, b.size FROM colors a CROSS JOIN sizes b;`,
+    examples: [
+      { title: "Find unassigned employees", sql: "SELECT e.name, e.dept_id\nFROM employees e\nLEFT JOIN departments d ON e.dept_id = d.dept_id\nWHERE d.dept_id IS NULL; -- No matching department" },
+      { title: "Three-way join", sql: "SELECT o.order_id, c.name, p.product_name\nFROM orders o\nJOIN customers c ON o.cust_id = c.id\nJOIN products p ON o.prod_id = p.id;" }
+    ],
+    realWorld: "JOINs are the backbone of relational database queries. Every report combining customers+orders, employees+departments, or products+categories uses JOINs.",
+    flowchart: [
+      ["Table A", "fc-start"], ["→", "fc-arrow"], ["JOIN ON condition", "fc-decision"],
+      ["→", "fc-arrow"], ["INNER: matched", "fc-process"],
+      ["→", "fc-arrow"], ["LEFT: all A + matched B", "fc-process"],
+      ["→", "fc-arrow"], ["Result", "fc-end"]
+    ],
+    cheatsheet: [
+      { cmd: "INNER JOIN", desc: "Matching rows only" },
+      { cmd: "LEFT JOIN", desc: "All left + matches" },
+      { cmd: "RIGHT JOIN", desc: "All right + matches" },
+      { cmd: "FULL JOIN", desc: "All rows, both" },
+      { cmd: "CROSS JOIN", desc: "Cartesian product" },
+    ],
+    relatedTopics: [2, 6, 12],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS dept(dept_id INT PRIMARY KEY, dept_name TEXT);\nCREATE TABLE IF NOT EXISTS emp(emp_id INT, name TEXT, salary REAL, dept_id INT);\nINSERT OR IGNORE INTO dept VALUES(1,'Engineering'),(2,'Sales'),(3,'HR');\nINSERT OR IGNORE INTO emp VALUES(1,'Alice',80000,1),(2,'Bob',60000,2),(3,'Charlie',90000,1),(4,'Diana',70000,NULL);\n\n-- LEFT JOIN: all employees, even without a dept\nSELECT e.name, COALESCE(d.dept_name,'No Dept') AS department, e.salary\nFROM emp e LEFT JOIN dept d ON e.dept_id=d.dept_id\nORDER BY e.name;",
+    quizzes: [
+      { q: "Which join returns rows even when there's no match in the right table?", opts: ["INNER JOIN","RIGHT JOIN","LEFT JOIN","CROSS JOIN"], ans: 2 },
+      { q: "A CROSS JOIN of 5 rows × 4 rows produces?", opts: ["5 rows","4 rows","9 rows","20 rows"], ans: 3 },
+      { q: "How do you join a table with itself?", opts: ["SELF JOIN","LOOP JOIN","RECURSIVE JOIN","Use aliases with INNER JOIN"], ans: 3 },
+    ],
+    problems: [
+      { title: "Basic INNER JOIN", difficulty: "beginner", desc: "List employee names and their department names.", hint: "JOIN employees to departments on dept_id", solution: "SELECT e.name, d.dept_name FROM emp e INNER JOIN dept d ON e.dept_id=d.dept_id;" },
+      { title: "Find employees without a department", difficulty: "intermediate", desc: "List employees who are NOT assigned to any department.", hint: "LEFT JOIN + WHERE right side IS NULL", solution: "SELECT e.name FROM emp e LEFT JOIN dept d ON e.dept_id=d.dept_id WHERE d.dept_id IS NULL;" },
+      { title: "Self join for hierarchy", difficulty: "advanced", desc: "Create an employees table with manager_id. List employee + manager pairs.", hint: "Alias the table twice", solution: "SELECT e.name AS employee, m.name AS manager FROM emp e LEFT JOIN emp m ON e.dept_id=m.emp_id;" },
+    ]
+  },
+  {
+    id: 8, title: "Expressions", icon: "📐", tag: "intermediate",
+    desc: "CASE WHEN, COALESCE, NULLIF, IIF, computed columns",
+    definition: "SQL expressions are formulas that evaluate to a value. Key types: CASE WHEN (conditional logic, like if-else), COALESCE (returns first non-NULL value), NULLIF (returns NULL if two values are equal), IIF/IF (inline conditional in some dialects), and computed/derived columns built from arithmetic and functions.",
+    vivaPoints: [
+      "CASE WHEN: SQL's if-else; can be simple (CASE col WHEN val) or searched (CASE WHEN condition)",
+      "COALESCE(a, b, c): returns first non-NULL argument — great for default values",
+      "NULLIF(a, b): returns NULL if a=b, otherwise a — inverse of COALESCE",
+      "IIF(condition, true_val, false_val): shorthand CASE in some DBs",
+      "Expressions can appear in SELECT, WHERE, GROUP BY, ORDER BY, HAVING",
+      "CASE can be nested but readability suffers",
+      "Avoid NULL in arithmetic: anything + NULL = NULL"
+    ],
+    syntax: `-- CASE WHEN (searched)
+SELECT name, salary,
+  CASE
+    WHEN salary >= 90000 THEN 'Senior'
+    WHEN salary >= 60000 THEN 'Mid'
+    ELSE 'Junior'
+  END AS level
+FROM employees;
+
+-- COALESCE
+SELECT name, COALESCE(phone, email, 'no contact') AS contact
+FROM users;
+
+-- NULLIF (avoid division by zero)
+SELECT total_sales / NULLIF(total_orders, 0) AS avg_order
+FROM sales_summary;`,
+    examples: [
+      { title: "Grade calculator", sql: "SELECT name, score,\n  CASE\n    WHEN score >= 90 THEN 'A'\n    WHEN score >= 80 THEN 'B'\n    WHEN score >= 70 THEN 'C'\n    ELSE 'F'\n  END AS grade\nFROM students;" },
+      { title: "Safe division", sql: "SELECT department,\n  revenue / NULLIF(cost, 0) AS profit_ratio\nFROM financials;" }
+    ],
+    realWorld: "CASE WHEN is used everywhere: bucketing users by activity, generating reports with custom labels, implementing business logic directly in SQL.",
+    flowchart: [],
+    cheatsheet: [
+      { cmd: "CASE WHEN", desc: "Conditional logic" },
+      { cmd: "COALESCE", desc: "First non-NULL" },
+      { cmd: "NULLIF(a,b)", desc: "NULL if a=b" },
+      { cmd: "IIF(c,t,f)", desc: "Inline if-else" },
+    ],
+    relatedTopics: [9, 10, 3],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS students(id INT, name TEXT, score REAL);\nINSERT OR IGNORE INTO students VALUES(1,'Alice',92),(2,'Bob',78),(3,'Charlie',55),(4,'Diana',85),(5,'Eve',67);\nSELECT name, score,\n  CASE\n    WHEN score>=90 THEN 'A'\n    WHEN score>=80 THEN 'B'\n    WHEN score>=70 THEN 'C'\n    ELSE 'F'\n  END AS grade,\n  COALESCE(NULLIF(score,0), -1) AS safe_score\nFROM students ORDER BY score DESC;",
+    quizzes: [
+      { q: "COALESCE(NULL, NULL, 5, NULL) returns?", opts: ["NULL","0","5","Error"], ans: 2 },
+      { q: "NULLIF(10, 10) returns?", opts: ["10","0","NULL","Error"], ans: 2 },
+      { q: "CASE WHEN without an ELSE clause returns what for unmatched rows?", opts: ["0","''","NULL","Error"], ans: 2 },
+    ],
+    problems: [
+      { title: "Bucket employees", difficulty: "beginner", desc: "Classify employees: salary > 80000 = 'Senior', > 60000 = 'Mid', else 'Junior'.", hint: "Use CASE WHEN in SELECT", solution: "SELECT name, CASE WHEN salary>80000 THEN 'Senior' WHEN salary>60000 THEN 'Mid' ELSE 'Junior' END AS level FROM employees;" },
+      { title: "Handle NULLs", difficulty: "intermediate", desc: "Show customer name; if phone is NULL show email; if both NULL show 'Unknown'.", hint: "Nested COALESCE", solution: "SELECT name, COALESCE(phone, email, 'Unknown') AS contact FROM customers;" },
+    ]
+  },
+  {
+    id: 9, title: "Functions", icon: "ƒ", tag: "intermediate",
+    desc: "Aggregate functions, scalar functions, window functions, string/date/math functions",
+    definition: "SQL functions transform data. Aggregate functions (COUNT, SUM, AVG, MIN, MAX) operate on groups of rows and return one value per group. Scalar functions (UPPER, ROUND, LENGTH, SUBSTR, etc.) operate on individual values. Window functions (ROW_NUMBER, RANK, LAG, LEAD) compute aggregates over a window of rows without collapsing them.",
+    vivaPoints: [
+      "COUNT(*) counts all rows; COUNT(col) ignores NULLs",
+      "AVG, SUM also ignore NULL values automatically",
+      "Scalar functions: UPPER/LOWER, TRIM, LENGTH, SUBSTR/SUBSTRING, REPLACE, ROUND, ABS, COALESCE",
+      "Window functions use OVER (PARTITION BY ... ORDER BY ...) clause",
+      "ROW_NUMBER: unique sequential number; RANK: gaps on ties; DENSE_RANK: no gaps",
+      "LAG/LEAD: access previous/next row values (great for period-over-period analysis)",
+      "GROUP BY required with aggregates (unless using window functions)"
+    ],
+    syntax: `-- Aggregate
+SELECT dept_id,
+  COUNT(*) AS headcount,
+  AVG(salary) AS avg_sal,
+  MAX(salary) AS top_sal
+FROM employees
+GROUP BY dept_id;
+
+-- Scalar
+SELECT UPPER(name), LENGTH(name), ROUND(salary/12, 2) AS monthly
+FROM employees;
+
+-- Window
+SELECT name, salary, dept_id,
+  RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS dept_rank,
+  LAG(salary) OVER (ORDER BY hire_date) AS prev_sal
+FROM employees;`,
+    examples: [
+      { title: "Running total", sql: "SELECT name, salary,\n  SUM(salary) OVER (ORDER BY hire_date\n    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n  ) AS running_total\nFROM employees;" },
+      { title: "String functions", sql: "SELECT\n  UPPER('hello world') AS up,\n  LENGTH('SQLMastery') AS len,\n  SUBSTR('SQLMastery', 1, 3) AS prefix;" }
+    ],
+    realWorld: "Window functions like RANK, LAG, LEAD are essential in BI/analytics. Aggregate functions drive every dashboard metric.",
+    flowchart: [],
+    cheatsheet: [
+      { cmd: "COUNT/SUM/AVG/MIN/MAX", desc: "Aggregate" },
+      { cmd: "UPPER/LOWER/TRIM", desc: "String" },
+      { cmd: "ROUND/ABS/MOD", desc: "Math" },
+      { cmd: "ROW_NUMBER/RANK", desc: "Window" },
+      { cmd: "LAG/LEAD", desc: "Row offset" },
+    ],
+    relatedTopics: [10, 8, 16],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS sales(id INT, rep TEXT, amount REAL, sale_date TEXT);\nINSERT OR IGNORE INTO sales VALUES(1,'Alice',1200,'2024-01-10'),(2,'Bob',800,'2024-01-12'),(3,'Alice',950,'2024-01-15'),(4,'Charlie',2100,'2024-01-18'),(5,'Bob',1400,'2024-01-20');\n\nSELECT rep,\n  COUNT(*) AS sales_count,\n  ROUND(SUM(amount),2) AS total,\n  ROUND(AVG(amount),2) AS avg_sale,\n  MAX(amount) AS best_sale\nFROM sales\nGROUP BY rep\nORDER BY total DESC;",
+    quizzes: [
+      { q: "COUNT(*) vs COUNT(col): what's the difference?", opts: ["No difference","COUNT(*) includes NULLs, COUNT(col) ignores NULLs","COUNT(col) is faster","COUNT(*) is deprecated"], ans: 1 },
+      { q: "ROW_NUMBER vs RANK on ties:", opts: ["Both give same numbers","ROW_NUMBER is unique, RANK has gaps","RANK is unique, ROW_NUMBER repeats","Both give gaps"], ans: 1 },
+      { q: "Which function gets the previous row's value?", opts: ["PREV()","LEAD()","LAG()","OFFSET()"], ans: 2 },
+    ],
+    problems: [
+      { title: "Aggregate sales by rep", difficulty: "beginner", desc: "Show total sales and average sale per sales representative.", hint: "GROUP BY rep with SUM and AVG", solution: "SELECT rep, SUM(amount) AS total, AVG(amount) AS avg_sale FROM sales GROUP BY rep;" },
+      { title: "Top earner per department", difficulty: "advanced", desc: "Find the highest-paid employee in each department using window functions.", hint: "RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) then filter RANK=1", solution: "SELECT name, dept_id, salary FROM (SELECT name, dept_id, salary, RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk FROM employees) WHERE rnk=1;" },
+    ]
+  },
+  {
+    id: 10, title: "Clauses", icon: "📋", tag: "beginner",
+    desc: "WHERE, GROUP BY, HAVING, ORDER BY, LIMIT/OFFSET, DISTINCT",
+    definition: "SQL clauses are components of a SELECT statement that filter, group, sort, and limit results. Execution order: FROM → WHERE (filter rows) → GROUP BY (form groups) → HAVING (filter groups) → SELECT (compute columns) → ORDER BY (sort) → LIMIT (restrict count). Understanding this order is critical for writing correct queries.",
+    vivaPoints: [
+      "SQL logical execution order: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT",
+      "WHERE filters individual rows BEFORE grouping; HAVING filters groups AFTER grouping",
+      "You CANNOT use column aliases from SELECT in WHERE (executed before SELECT)",
+      "ORDER BY can reference column aliases defined in SELECT",
+      "LIMIT n OFFSET m: skip m rows, take n — used for pagination",
+      "DISTINCT removes duplicate rows from result set",
+      "ORDER BY without ASC/DESC defaults to ASC"
+    ],
+    syntax: `SELECT dept_id,
+  COUNT(*) AS headcount,
+  AVG(salary) AS avg_salary
+FROM employees          -- 1. FROM
+WHERE is_active = 1     -- 2. WHERE (filter rows)
+GROUP BY dept_id        -- 3. GROUP BY
+HAVING COUNT(*) > 3     -- 4. HAVING (filter groups)
+ORDER BY avg_salary DESC-- 5. ORDER BY
+LIMIT 5 OFFSET 0;       -- 6. LIMIT`,
+    examples: [
+      { title: "WHERE vs HAVING", sql: "-- WHERE filters rows before grouping\nSELECT dept_id, COUNT(*) FROM employees\nWHERE salary > 50000  -- filter rows first\nGROUP BY dept_id\nHAVING COUNT(*) >= 2; -- then filter groups" },
+      { title: "Pagination", sql: "-- Page 2, 10 items per page\nSELECT * FROM products\nORDER BY id\nLIMIT 10 OFFSET 10;" }
+    ],
+    realWorld: "Every production dashboard query uses GROUP BY + HAVING for metrics. LIMIT + OFFSET powers pagination in web apps. ORDER BY is critical for time-series reporting.",
+    flowchart: [
+      ["FROM", "fc-start"], ["→", "fc-arrow"], ["WHERE", "fc-process"],
+      ["→", "fc-arrow"], ["GROUP BY", "fc-process"],
+      ["→", "fc-arrow"], ["HAVING", "fc-decision"],
+      ["→", "fc-arrow"], ["SELECT", "fc-process"],
+      ["→", "fc-arrow"], ["ORDER BY → LIMIT", "fc-end"]
+    ],
+    cheatsheet: [
+      { cmd: "WHERE", desc: "Filter rows" },
+      { cmd: "GROUP BY", desc: "Aggregate groups" },
+      { cmd: "HAVING", desc: "Filter groups" },
+      { cmd: "ORDER BY", desc: "Sort results" },
+      { cmd: "LIMIT/OFFSET", desc: "Pagination" },
+    ],
+    relatedTopics: [9, 4, 12],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS transactions(id INT, customer TEXT, amount REAL, category TEXT);\nINSERT OR IGNORE INTO transactions VALUES(1,'Alice',250,'food'),(2,'Bob',1200,'electronics'),(3,'Alice',80,'food'),(4,'Charlie',450,'clothing'),(5,'Bob',300,'food'),(6,'Alice',900,'electronics'),(7,'Charlie',200,'food');\n\nSELECT customer, category, COUNT(*) AS orders, ROUND(SUM(amount),2) AS total\nFROM transactions\nWHERE amount > 50\nGROUP BY customer, category\nHAVING SUM(amount) > 300\nORDER BY total DESC\nLIMIT 5;",
+    quizzes: [
+      { q: "What is the correct SQL execution order?", opts: ["SELECT→FROM→WHERE","FROM→WHERE→GROUP BY→HAVING→SELECT→ORDER BY","WHERE→FROM→GROUP BY→SELECT","FROM→SELECT→WHERE→GROUP BY"], ans: 1 },
+      { q: "Can you filter aggregated groups with WHERE?", opts: ["Yes","No, use HAVING","Yes, but only COUNT","No difference"], ans: 1 },
+      { q: "LIMIT 10 OFFSET 20 returns rows?", opts: ["1-10","11-20","21-30","20-30"], ans: 2 },
+    ],
+    problems: [
+      { title: "GROUP BY with HAVING", difficulty: "beginner", desc: "Find categories with total spending above $500.", hint: "GROUP BY category, HAVING SUM > 500", solution: "SELECT category, SUM(amount) AS total FROM transactions GROUP BY category HAVING SUM(amount)>500;" },
+      { title: "Pagination query", difficulty: "intermediate", desc: "Write a query to get the 3rd page of products (10 per page), sorted by price.", hint: "LIMIT 10 OFFSET 20", solution: "SELECT * FROM products ORDER BY price LIMIT 10 OFFSET 20;" },
+    ]
+  },
+  {
+    id: 11, title: "Constraints", icon: "🔒", tag: "intermediate",
+    desc: "PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, CHECK, DEFAULT",
+    definition: "Constraints are rules enforced on table data to maintain integrity. PRIMARY KEY uniquely identifies rows. FOREIGN KEY links tables and enforces referential integrity. UNIQUE prevents duplicate values. NOT NULL ensures a column cannot be empty. CHECK validates that a value meets a condition. DEFAULT provides a value when none is specified. Constraints can be column-level or table-level.",
+    vivaPoints: [
+      "PRIMARY KEY = NOT NULL + UNIQUE; a table can have only ONE primary key",
+      "FOREIGN KEY references parent table's PK; CASCADE, SET NULL, RESTRICT are ON DELETE actions",
+      "CHECK constraint can reference other columns in the same row",
+      "UNIQUE allows multiple NULLs (NULL ≠ NULL in SQL)",
+      "DEFAULT: value inserted when INSERT doesn't specify that column",
+      "Constraints can be named for easier error diagnosis: CONSTRAINT ck_age CHECK(age>0)",
+      "Constraints can be deferred in PostgreSQL (checked at COMMIT, not per-statement)"
+    ],
+    syntax: `CREATE TABLE employees (
+  emp_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+  email     TEXT UNIQUE NOT NULL,
+  name      TEXT NOT NULL,
+  salary    REAL DEFAULT 40000 CHECK(salary > 0),
+  age       INTEGER CHECK(age >= 18),
+  dept_id   INTEGER,
+  CONSTRAINT fk_dept
+    FOREIGN KEY (dept_id) REFERENCES departments(dept_id)
+    ON DELETE SET NULL
+    ON UPDATE CASCADE
+);`,
+    examples: [
+      { title: "ON DELETE CASCADE", sql: "-- When parent department is deleted,\n-- employees' dept_id is set to NULL\nDELETE FROM departments WHERE dept_id = 5;\n-- All employees in dept 5 now have dept_id = NULL" },
+      { title: "Adding constraint to existing table", sql: "-- PostgreSQL syntax\nALTER TABLE employees\nADD CONSTRAINT ck_salary CHECK(salary > 0);\nALTER TABLE employees\nADD CONSTRAINT uq_email UNIQUE(email);" }
+    ],
+    realWorld: "Constraints are your last line of defense against bad data. Foreign key constraints prevent orphaned records. CHECK constraints enforce business rules at the database level.",
+    flowchart: [],
+    cheatsheet: [
+      { cmd: "PRIMARY KEY", desc: "Unique row ID" },
+      { cmd: "FOREIGN KEY", desc: "Ref integrity" },
+      { cmd: "UNIQUE", desc: "No duplicates" },
+      { cmd: "NOT NULL", desc: "Required value" },
+      { cmd: "CHECK", desc: "Value rule" },
+      { cmd: "DEFAULT", desc: "Fallback value" },
+    ],
+    relatedTopics: [2, 3, 14],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS products_constrained(\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  price REAL CHECK(price > 0),\n  stock INTEGER DEFAULT 0 CHECK(stock >= 0),\n  category TEXT DEFAULT 'General'\n);\nINSERT INTO products_constrained(id,name,price,stock) VALUES(1,'Widget',29.99,100);\nINSERT INTO products_constrained(id,name,price) VALUES(2,'Gizmo',9.99);\nSELECT * FROM products_constrained;",
+    quizzes: [
+      { q: "A table can have how many PRIMARY KEYs?", opts: ["Unlimited","Only one","Two max","Depends on DB"], ans: 1 },
+      { q: "UNIQUE constraint: how many NULL values are allowed?", opts: ["Only one","None","Multiple (NULL≠NULL)","Depends on DB"], ans: 2 },
+      { q: "ON DELETE CASCADE means?", opts: ["Parent can't be deleted","Child rows deleted when parent deleted","Child rows set to NULL","Error is thrown"], ans: 1 },
+    ],
+    problems: [
+      { title: "Design with constraints", difficulty: "beginner", desc: "Create an 'accounts' table with: unique email, positive balance, default status='active'.", hint: "Use UNIQUE, CHECK, DEFAULT", solution: "CREATE TABLE accounts(id INT PRIMARY KEY, email TEXT UNIQUE NOT NULL, balance REAL CHECK(balance>=0), status TEXT DEFAULT 'active');" },
+      { title: "Catch constraint violations", difficulty: "intermediate", desc: "Try to insert an employee with age 15 — what happens?", hint: "CHECK constraint on age >= 18 should fail", solution: "-- This should fail with CHECK constraint violation:\nINSERT INTO employees(name, age) VALUES('Minor', 15);" },
+    ]
+  },
+  {
+    id: 12, title: "Subqueries", icon: "🎯", tag: "advanced",
+    desc: "Scalar, row, table, correlated subqueries and derived tables",
+    definition: "A subquery (inner query) is a SELECT statement nested inside another SQL statement. Types: Scalar subquery (returns one value), Row subquery (returns one row), Table subquery (returns a table, used in FROM as derived table), and Correlated subquery (references columns from the outer query and re-executes for each outer row — often can be replaced with JOINs for performance).",
+    vivaPoints: [
+      "Subquery in WHERE: must match the operator (=, IN, EXISTS, >, etc.)",
+      "Scalar subquery returns exactly one row, one column",
+      "Correlated subquery: references outer query column — re-runs for each outer row (expensive!)",
+      "EXISTS is often faster than IN for correlated checks",
+      "Derived table: subquery in FROM clause — must be aliased",
+      "IN subquery vs EXISTS: IN materializes result set; EXISTS short-circuits on first match",
+      "Subqueries can be replaced with JOINs or CTEs for readability/performance"
+    ],
+    syntax: `-- Scalar subquery in WHERE
+SELECT name FROM employees
+WHERE salary > (SELECT AVG(salary) FROM employees);
+
+-- IN subquery
+SELECT name FROM customers
+WHERE id IN (SELECT customer_id FROM orders WHERE amount > 500);
+
+-- Correlated subquery
+SELECT e.name, e.salary
+FROM employees e
+WHERE e.salary > (
+  SELECT AVG(e2.salary) FROM employees e2
+  WHERE e2.dept_id = e.dept_id -- references outer query
+);
+
+-- Derived table in FROM
+SELECT dept, avg_sal FROM (
+  SELECT dept_id AS dept, AVG(salary) AS avg_sal
+  FROM employees GROUP BY dept_id
+) AS dept_averages
+WHERE avg_sal > 70000;`,
+    examples: [
+      { title: "Top earners above average", sql: "SELECT name, salary\nFROM employees\nWHERE salary > (SELECT AVG(salary) FROM employees)\nORDER BY salary DESC;" },
+      { title: "EXISTS vs IN", sql: "-- EXISTS (often faster)\nSELECT c.name FROM customers c\nWHERE EXISTS(\n  SELECT 1 FROM orders o WHERE o.cust_id=c.id\n);\n\n-- IN (equivalent)\nSELECT name FROM customers\nWHERE id IN (SELECT cust_id FROM orders);" }
+    ],
+    realWorld: "Correlated subqueries appear in reporting (e.g., 'employees earning above their department average'). Derived tables are used extensively in analytics pipelines.",
+    flowchart: [],
+    cheatsheet: [
+      { cmd: "WHERE col = (subq)", desc: "Scalar subquery" },
+      { cmd: "WHERE col IN (subq)", desc: "Multi-row" },
+      { cmd: "WHERE EXISTS (subq)", desc: "Existence check" },
+      { cmd: "FROM (subq) AS alias", desc: "Derived table" },
+    ],
+    relatedTopics: [7, 10, 13],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS emp2(id INT, name TEXT, salary REAL, dept TEXT);\nINSERT OR IGNORE INTO emp2 VALUES(1,'Alice',80000,'Eng'),(2,'Bob',60000,'Sales'),(3,'Charlie',90000,'Eng'),(4,'Diana',55000,'Sales'),(5,'Eve',75000,'HR'),(6,'Frank',85000,'HR');\n\n-- Employees earning above their dept average\nSELECT e.name, e.dept, e.salary,\n  ROUND((SELECT AVG(e2.salary) FROM emp2 e2 WHERE e2.dept=e.dept),0) AS dept_avg\nFROM emp2 e\nWHERE e.salary > (SELECT AVG(e2.salary) FROM emp2 e2 WHERE e2.dept=e.dept)\nORDER BY e.dept, e.salary DESC;",
+    quizzes: [
+      { q: "A correlated subquery differs from a regular subquery because?", opts: ["It runs only once","It references outer query columns","It can't use EXISTS","It is faster"], ans: 1 },
+      { q: "Derived table in FROM must be?", opts: ["In parentheses","Aliased","Both A and B","Neither"], ans: 2 },
+      { q: "EXISTS returns what type of value?", opts: ["The row count","A table","Boolean (TRUE/FALSE)","The matching rows"], ans: 2 },
+    ],
+    problems: [
+      { title: "Above average salary", difficulty: "beginner", desc: "Find employees earning above the overall average salary.", hint: "Scalar subquery in WHERE", solution: "SELECT name, salary FROM emp2 WHERE salary > (SELECT AVG(salary) FROM emp2);" },
+      { title: "Customers with orders", difficulty: "intermediate", desc: "Use EXISTS to find customers who have at least one order.", hint: "WHERE EXISTS (SELECT 1 FROM orders...)", solution: "SELECT name FROM customers c WHERE EXISTS(SELECT 1 FROM orders o WHERE o.cust_id=c.id);" },
+    ]
+  },
+  {
+    id: 13, title: "CTE", icon: "🌲", tag: "advanced",
+    desc: "Common Table Expressions, WITH clause, recursive CTEs",
+    definition: "A Common Table Expression (CTE) is a named temporary result set defined with the WITH clause. It improves readability by breaking complex queries into named, reusable parts. Recursive CTEs can reference themselves, making them ideal for hierarchical data (org charts, bill of materials, graph traversal). Multiple CTEs can be chained with commas.",
+    vivaPoints: [
+      "CTE syntax: WITH cte_name AS (SELECT...) SELECT * FROM cte_name",
+      "CTEs exist only for the duration of the query — not permanent tables",
+      "Multiple CTEs: WITH cte1 AS (...), cte2 AS (...) SELECT...",
+      "Recursive CTE: WITH RECURSIVE — has anchor (base case) + recursive member",
+      "Recursive CTEs need a termination condition to avoid infinite loops",
+      "CTEs vs Subqueries: CTEs are more readable; performance often similar",
+      "CTEs can be referenced multiple times in the main query (vs subquery which must repeat)"
+    ],
+    syntax: `-- Basic CTE
+WITH dept_stats AS (
+  SELECT dept_id, AVG(salary) AS avg_sal
+  FROM employees
+  GROUP BY dept_id
+)
+SELECT e.name, e.salary, ds.avg_sal,
+       e.salary - ds.avg_sal AS diff
+FROM employees e
+JOIN dept_stats ds ON e.dept_id = ds.dept_id;
+
+-- Recursive CTE (org hierarchy)
+WITH RECURSIVE org AS (
+  SELECT emp_id, name, manager_id, 1 AS level
+  FROM employees WHERE manager_id IS NULL  -- anchor
+  UNION ALL
+  SELECT e.emp_id, e.name, e.manager_id, org.level + 1
+  FROM employees e
+  JOIN org ON e.manager_id = org.emp_id    -- recursive
+)
+SELECT * FROM org ORDER BY level, name;`,
+    examples: [
+      { title: "Chained CTEs", sql: "WITH\nmonthly_sales AS (\n  SELECT strftime('%m',sale_date) AS mo, SUM(amount) AS total\n  FROM sales GROUP BY mo\n),\nranked AS (\n  SELECT mo, total, RANK() OVER (ORDER BY total DESC) AS rnk\n  FROM monthly_sales\n)\nSELECT * FROM ranked WHERE rnk <= 3;" },
+    ],
+    realWorld: "CTEs are essential in data engineering and analytics — they make complex transformation pipelines readable. Recursive CTEs power org chart queries and network traversal.",
+    flowchart: [],
+    cheatsheet: [
+      { cmd: "WITH name AS (...)", desc: "Define CTE" },
+      { cmd: "WITH RECURSIVE", desc: "Recursive CTE" },
+      { cmd: "UNION ALL", desc: "Recursive join" },
+    ],
+    relatedTopics: [12, 9, 10],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS org_chart(id INT, name TEXT, manager_id INT);\nINSERT OR IGNORE INTO org_chart VALUES(1,'CEO',NULL),(2,'VP Eng',1),(3,'VP Sales',1),(4,'Eng Lead',2),(5,'Dev A',4),(6,'Dev B',4),(7,'Sales Lead',3);\n\nWITH RECURSIVE hierarchy AS (\n  SELECT id, name, manager_id, 0 AS level, name AS path\n  FROM org_chart WHERE manager_id IS NULL\n  UNION ALL\n  SELECT e.id, e.name, e.manager_id, h.level+1,\n         h.path || ' → ' || e.name\n  FROM org_chart e JOIN hierarchy h ON e.manager_id=h.id\n)\nSELECT level, name, path FROM hierarchy ORDER BY path;",
+    quizzes: [
+      { q: "CTEs are materialized as?", opts: ["Permanent tables","Temporary tables","Views","Indexes"], ans: 1 },
+      { q: "Recursive CTE must have?", opts: ["Only recursive member","Only anchor member","Both anchor AND recursive member","LOOP keyword"], ans: 2 },
+      { q: "Can a CTE be referenced multiple times in the main query?", opts: ["No","Yes, once defined","Only in subqueries","Only in JOINs"], ans: 1 },
+    ],
+    problems: [
+      { title: "Simplify with CTE", difficulty: "intermediate", desc: "Rewrite a subquery for 'employees above dept average' using a CTE.", hint: "WITH dept_avg AS (SELECT dept, AVG...) then JOIN", solution: "WITH dept_avg AS (SELECT dept, AVG(salary) AS avg FROM emp2 GROUP BY dept)\nSELECT e.name, e.salary FROM emp2 e JOIN dept_avg d ON e.dept=d.dept WHERE e.salary > d.avg;" },
+      { title: "Recursive hierarchy", difficulty: "advanced", desc: "List all employees under 'VP Eng' with their levels.", hint: "WITH RECURSIVE, start at VP Eng, UNION ALL to children", solution: "WITH RECURSIVE sub AS (SELECT id,name,0 AS lvl FROM org_chart WHERE name='VP Eng' UNION ALL SELECT e.id,e.name,s.lvl+1 FROM org_chart e JOIN sub s ON e.manager_id=s.id) SELECT name,lvl FROM sub;" },
+    ]
+  },
+  {
+    id: 14, title: "Triggers", icon: "⚡", tag: "advanced",
+    desc: "BEFORE/AFTER triggers, INSERT/UPDATE/DELETE triggers, audit logs",
+    definition: "A trigger is a stored procedure that automatically executes (fires) in response to a specific database event on a table (INSERT, UPDATE, DELETE). Triggers can fire BEFORE or AFTER the event. They have access to OLD (pre-change) and NEW (post-change) row values. Common use cases: audit logging, enforcing complex business rules, auto-updating timestamps, and maintaining derived data.",
+    vivaPoints: [
+      "Trigger fires automatically on INSERT, UPDATE, or DELETE",
+      "BEFORE trigger: runs before the event — can modify or cancel the operation",
+      "AFTER trigger: runs after the event — for side effects like logging",
+      "NEW: row after the change (available in INSERT and UPDATE triggers)",
+      "OLD: row before the change (available in UPDATE and DELETE triggers)",
+      "FOR EACH ROW: fires once per affected row (row-level trigger)",
+      "Overuse of triggers makes debugging hard — document them carefully"
+    ],
+    syntax: `-- Audit log trigger
+CREATE TABLE audit_log (
+  action TEXT, emp_id INT, old_salary REAL,
+  new_salary REAL, changed_at DATETIME
+);
+
+CREATE TRIGGER trg_salary_audit
+AFTER UPDATE OF salary ON employees
+FOR EACH ROW
+BEGIN
+  INSERT INTO audit_log VALUES(
+    'UPDATE', OLD.emp_id, OLD.salary,
+    NEW.salary, datetime('now')
+  );
+END;
+
+-- Auto-update timestamp
+CREATE TRIGGER trg_updated_at
+BEFORE UPDATE ON employees
+FOR EACH ROW
+BEGIN
+  SELECT RAISE(FAIL, 'Cannot lower salary')
+  WHERE NEW.salary < OLD.salary;
+END;`,
+    examples: [
+      { title: "Prevent negative salary", sql: "CREATE TRIGGER IF NOT EXISTS trg_no_neg_sal\nBEFORE UPDATE OF salary ON employees\nFOR EACH ROW\nWHEN NEW.salary < 0\nBEGIN\n  SELECT RAISE(ABORT, 'Salary cannot be negative');\nEND;" },
+      { title: "Auto-timestamp", sql: "CREATE TRIGGER IF NOT EXISTS trg_created\nAFTER INSERT ON posts\nFOR EACH ROW\nBEGIN\n  UPDATE posts SET created_at=datetime('now') WHERE id=NEW.id;\nEND;" }
+    ],
+    realWorld: "Triggers power audit trails in banking/healthcare. They maintain denormalized data and enforce complex rules that can't be expressed as CHECK constraints.",
+    flowchart: [
+      ["DML Event", "fc-start"], ["→", "fc-arrow"], ["BEFORE Trigger?", "fc-decision"],
+      ["→", "fc-arrow"], ["Execute DML", "fc-process"],
+      ["→", "fc-arrow"], ["AFTER Trigger?", "fc-decision"],
+      ["→", "fc-arrow"], ["Commit", "fc-end"]
+    ],
+    cheatsheet: [
+      { cmd: "CREATE TRIGGER", desc: "Define trigger" },
+      { cmd: "BEFORE/AFTER", desc: "Timing" },
+      { cmd: "FOR EACH ROW", desc: "Row-level" },
+      { cmd: "NEW / OLD", desc: "Row references" },
+      { cmd: "RAISE(ABORT,...)", desc: "Cancel + error" },
+    ],
+    relatedTopics: [11, 15, 2],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS accounts2(id INT PRIMARY KEY, owner TEXT, balance REAL);\nCREATE TABLE IF NOT EXISTS acct_log(id INT, action TEXT, amount REAL, ts TEXT);\nINSERT OR IGNORE INTO accounts2 VALUES(1,'Alice',1000),(2,'Bob',500);\n\nCREATE TRIGGER IF NOT EXISTS trg_balance_log\nAFTER UPDATE OF balance ON accounts2\nFOR EACH ROW\nBEGIN\n  INSERT INTO acct_log VALUES(OLD.id,'UPDATE',NEW.balance-OLD.balance,datetime('now'));\nEND;\n\nUPDATE accounts2 SET balance=balance+200 WHERE id=1;\nSELECT * FROM acct_log;",
+    quizzes: [
+      { q: "Which trigger runs BEFORE the DML statement?", opts: ["AFTER trigger","BEFORE trigger","INSTEAD OF trigger","Row trigger"], ans: 1 },
+      { q: "In an UPDATE trigger, OLD refers to?", opts: ["New values after change","Values before change","Any row","Table schema"], ans: 1 },
+      { q: "RAISE(ABORT,'msg') in a trigger does what?", opts: ["Logs a message","Rolls back and returns error","Skips current row","Continues normally"], ans: 1 },
+    ],
+    problems: [
+      { title: "Create an audit trigger", difficulty: "intermediate", desc: "Create a trigger that logs every DELETE from 'customers' to a 'deleted_customers' table.", hint: "AFTER DELETE, insert OLD.* into deleted_customers", solution: "CREATE TRIGGER trg_del_log AFTER DELETE ON customers FOR EACH ROW BEGIN INSERT INTO deleted_customers SELECT OLD.*; END;" },
+      { title: "Prevent data corruption", difficulty: "advanced", desc: "Create a trigger that prevents reducing an employee's salary below their current value.", hint: "BEFORE UPDATE, WHEN NEW.salary < OLD.salary, RAISE(ABORT)", solution: "CREATE TRIGGER trg_no_pay_cut BEFORE UPDATE OF salary ON employees FOR EACH ROW WHEN NEW.salary < OLD.salary BEGIN SELECT RAISE(ABORT,'Cannot reduce salary'); END;" },
+    ]
+  },
+  {
+    id: 15, title: "Stored Procedures", icon: "📦", tag: "advanced",
+    desc: "Stored procedures, user-defined functions, parameters, control flow",
+    definition: "A stored procedure is a precompiled, named block of SQL (and procedural) code stored in the database. Unlike views, they can contain parameters, variables, loops, conditionals, and multiple statements. They reduce network traffic, encapsulate business logic, improve security (EXECUTE permission only), and can be called repeatedly. SQLite doesn't support stored procedures natively — they're common in MySQL, PostgreSQL, SQL Server.",
+    vivaPoints: [
+      "Stored procedure: named block of code; called with CALL or EXEC",
+      "IN params: input values; OUT params: return values; INOUT: both",
+      "Functions return a single value and can be used in SELECT; procedures cannot (in most DBs)",
+      "Stored procedures can use IF/ELSE, WHILE, cursors, exception handling",
+      "Benefit: reduces network round-trips; logic lives in DB",
+      "Downside: harder to version-control and test than application code",
+      "Security: GRANT EXECUTE on procedures without exposing tables"
+    ],
+    syntax: `-- MySQL/PostgreSQL style (conceptual in this platform)
+DELIMITER //
+CREATE PROCEDURE GetEmployeesByDept(
+  IN dept_name VARCHAR(100),
+  OUT emp_count INT
+)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    SET emp_count = -1;
+
+  SELECT COUNT(*) INTO emp_count
+  FROM employees e
+  JOIN departments d ON e.dept_id = d.dept_id
+  WHERE d.dept_name = dept_name;
+
+  SELECT e.name, e.salary
+  FROM employees e
+  JOIN departments d ON e.dept_id = d.dept_id
+  WHERE d.dept_name = dept_name
+  ORDER BY e.salary DESC;
+END //
+DELIMITER ;
+
+-- Call
+CALL GetEmployeesByDept('Engineering', @count);
+SELECT @count;`,
+    examples: [
+      { title: "User-defined function", sql: "-- PostgreSQL\nCREATE OR REPLACE FUNCTION get_tax(salary DECIMAL)\nRETURNS DECIMAL AS $$\nBEGIN\n  RETURN CASE\n    WHEN salary > 100000 THEN salary * 0.35\n    WHEN salary > 50000 THEN salary * 0.25\n    ELSE salary * 0.15\n  END;\nEND;\n$$ LANGUAGE plpgsql;" },
+    ],
+    realWorld: "Banking uses stored procedures for fund transfers (multi-step transactions). ERP systems call them for order processing. They're also used for ETL operations.",
+    flowchart: [],
+    cheatsheet: [
+      { cmd: "CREATE PROCEDURE", desc: "Define proc" },
+      { cmd: "IN / OUT / INOUT", desc: "Param types" },
+      { cmd: "CALL proc(args)", desc: "Execute proc" },
+      { cmd: "IF/ELSE", desc: "Conditional" },
+      { cmd: "WHILE", desc: "Loop" },
+    ],
+    relatedTopics: [14, 13, 2],
+    defaultQuery: "-- SQLite supports these via application code.\n-- This demo simulates a procedure with a CTE:\nCREATE TABLE IF NOT EXISTS emps(id INT, name TEXT, dept TEXT, salary REAL);\nINSERT OR IGNORE INTO emps VALUES(1,'Alice','Eng',80000),(2,'Bob','Eng',70000),(3,'Carol','Sales',60000),(4,'Dave','Sales',65000);\n\n-- Simulated procedure: get dept stats\nWITH dept_stats AS (\n  SELECT dept, COUNT(*) cnt, AVG(salary) avg_sal, MAX(salary) max_sal\n  FROM emps GROUP BY dept\n)\nSELECT dept,\n  cnt AS headcount,\n  ROUND(avg_sal,0) AS avg_salary,\n  max_sal AS top_salary\nFROM dept_stats\nORDER BY avg_sal DESC;",
+    quizzes: [
+      { q: "Difference: stored procedure vs function?", opts: ["No difference","Procedures can't return values; functions return one value","Functions are faster","Procedures need parameters"], ans: 1 },
+      { q: "Which parameter type returns a value from a procedure?", opts: ["IN","OUT","INOUT","RETURN"], ans: 1 },
+      { q: "Main security benefit of stored procedures?", opts: ["Faster queries","EXECUTE permission without table access","Automatic indexes","Encryption"], ans: 1 },
+    ],
+    problems: [
+      { title: "Understand procedure syntax", difficulty: "intermediate", desc: "Write the skeleton of a procedure that takes emp_id IN and returns salary OUT.", hint: "CREATE PROCEDURE name(IN id INT, OUT sal DECIMAL)", solution: "CREATE PROCEDURE GetSalary(IN p_id INT, OUT p_sal DECIMAL) BEGIN SELECT salary INTO p_sal FROM employees WHERE emp_id=p_id; END;" },
+    ]
+  },
+  {
+    id: 16, title: "SQL for Data Analytics", icon: "📊", tag: "advanced",
+    desc: "Window functions, pivoting, time series, analytical patterns",
+    definition: "Advanced SQL for analytics goes beyond basic CRUD. Key techniques: Window functions for running totals, rankings, and comparisons; Pivoting (rotating rows to columns); Time-series analysis with date functions; Moving averages; Cohort analysis; Funnel analysis; and performance optimization for large datasets. These are the patterns used by data analysts and data engineers daily.",
+    vivaPoints: [
+      "Window functions process rows without collapsing: SUM() OVER, AVG() OVER, RANK() OVER",
+      "PARTITION BY: divides window into groups (like GROUP BY but keeps all rows)",
+      "ROWS BETWEEN: defines the window frame (e.g., UNBOUNDED PRECEDING AND CURRENT ROW)",
+      "Pivot: CASE WHEN used to turn category values into columns",
+      "Moving average: AVG(value) OVER (ORDER BY date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)",
+      "Retention/cohort: join users to their first purchase date, then track subsequent months",
+      "PERCENTILE: approximate via NTILE or exact via PERCENTILE_CONT (PostgreSQL)"
+    ],
+    syntax: `-- Running total + moving average
+SELECT sale_date, amount,
+  SUM(amount) OVER (ORDER BY sale_date
+    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+  ) AS running_total,
+  AVG(amount) OVER (ORDER BY sale_date
+    ROWS BETWEEN 6 PRECEDING AND CURRENT ROW
+  ) AS moving_avg_7day
+FROM daily_sales;
+
+-- Pivot: months as columns
+SELECT rep,
+  SUM(CASE WHEN month='Jan' THEN amount ELSE 0 END) AS Jan,
+  SUM(CASE WHEN month='Feb' THEN amount ELSE 0 END) AS Feb,
+  SUM(CASE WHEN month='Mar' THEN amount ELSE 0 END) AS Mar
+FROM sales
+GROUP BY rep;
+
+-- Year-over-year growth
+SELECT year, revenue,
+  LAG(revenue) OVER (ORDER BY year) AS prev_year,
+  ROUND((revenue - LAG(revenue) OVER (ORDER BY year))
+    / LAG(revenue) OVER (ORDER BY year) * 100, 1) AS yoy_pct
+FROM annual_revenue;`,
+    examples: [
+      { title: "Percentile bucketing", sql: "SELECT name, salary,\n  NTILE(4) OVER (ORDER BY salary) AS quartile\nFROM employees;\n-- 1=bottom 25%, 4=top 25%" },
+      { title: "Cohort first order", sql: "WITH first_order AS (\n  SELECT cust_id, MIN(order_date) AS first_date\n  FROM orders GROUP BY cust_id\n)\nSELECT strftime('%Y-%m', fo.first_date) AS cohort,\n  COUNT(DISTINCT o.cust_id) AS retained\nFROM orders o\nJOIN first_order fo ON o.cust_id=fo.cust_id\nWHERE o.order_date BETWEEN fo.first_date AND date(fo.first_date,'+30 days')\nGROUP BY cohort;" }
+    ],
+    realWorld: "This is what data analysts use every day — building dashboards, retention reports, funnel analysis, and A/B test result queries in real companies.",
+    flowchart: [],
+    cheatsheet: [
+      { cmd: "PARTITION BY", desc: "Window grouping" },
+      { cmd: "ROWS BETWEEN", desc: "Frame definition" },
+      { cmd: "LAG/LEAD", desc: "Period comparison" },
+      { cmd: "NTILE(n)", desc: "Percentile buckets" },
+      { cmd: "CASE pivot", desc: "Rows to columns" },
+    ],
+    relatedTopics: [9, 10, 13],
+    defaultQuery: "CREATE TABLE IF NOT EXISTS daily_rev(day TEXT, revenue REAL);\nINSERT OR IGNORE INTO daily_rev VALUES\n('2024-01-01',1200),('2024-01-02',800),('2024-01-03',1500),\n('2024-01-04',900),('2024-01-05',2100),('2024-01-06',1800),('2024-01-07',1100);\n\nSELECT day, revenue,\n  ROUND(SUM(revenue) OVER (\n    ORDER BY day ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n  ),2) AS running_total,\n  ROUND(AVG(revenue) OVER (\n    ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n  ),2) AS moving_avg_3d\nFROM daily_rev ORDER BY day;",
+    quizzes: [
+      { q: "PARTITION BY in window functions is similar to?", opts: ["WHERE","ORDER BY","GROUP BY","HAVING"], ans: 2 },
+      { q: "ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW calculates?", opts: ["Last 7 rows","Running total from start","Average of all rows","Next row value"], ans: 1 },
+      { q: "NTILE(4) divides rows into?", opts: ["4 rows","4 equal buckets","4 partitions","Quarter values"], ans: 1 },
+    ],
+    problems: [
+      { title: "Running total", difficulty: "intermediate", desc: "Calculate a running total of daily revenue ordered by date.", hint: "SUM() OVER (ORDER BY date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)", solution: "SELECT day, revenue, SUM(revenue) OVER (ORDER BY day ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total FROM daily_rev;" },
+      { title: "Pivot sales by month", difficulty: "advanced", desc: "Pivot sales table: one row per rep, columns for Jan/Feb/Mar.", hint: "CASE WHEN month='Jan' THEN amount ELSE 0 END, grouped by rep", solution: "SELECT rep, SUM(CASE WHEN month='Jan' THEN amount ELSE 0 END) AS Jan, SUM(CASE WHEN month='Feb' THEN amount ELSE 0 END) AS Feb FROM sales GROUP BY rep;" },
+    ]
+  }
+];
+
+// Fill-in-the-blank exercises
+const FILL_EXERCISES = [
+  { template: "SELECT ____ FROM employees WHERE salary > 50000;", blanks: ["*"], hint: "Select all columns" },
+  { template: "SELECT name, COUNT(____) FROM orders GROUP BY name;", blanks: ["*"], hint: "Count all rows" },
+  { template: "SELECT * FROM a ____ JOIN b ON a.id = b.id;", blanks: ["INNER"], hint: "Returns only matching rows" },
+  { template: "SELECT dept, AVG(salary) FROM emp GROUP BY dept ____ AVG(salary) > 60000;", blanks: ["HAVING"], hint: "Filter after aggregation" },
+  { template: "WITH cte AS (SELECT * FROM emp) ____ * FROM cte;", blanks: ["SELECT"], hint: "Query the CTE" },
+];
+
+// Debug exercises
+const DEBUG_EXERCISES = [
+  { buggy: "SELEKT * FORM employees;", fixed: "SELECT * FROM employees;", desc: "Fix the typos in keywords" },
+  { buggy: "SELECT name, COUNT(*) FROM emp\nWHERE COUNT(*) > 3\nGROUP BY name;", fixed: "SELECT name, COUNT(*) FROM emp\nGROUP BY name\nHAVING COUNT(*) > 3;", desc: "Move aggregate filter to correct clause" },
+  { buggy: "SELECT * FROM a, b\nWHERE a.id = b.a_id\nAND salary = NULL;", fixed: "SELECT * FROM a\nJOIN b ON a.id = b.a_id\nWHERE salary IS NULL;", desc: "Fix NULL comparison and use explicit JOIN" },
+];
+
+// ─── SQL Engine Setup ─────────────────────────────────────────────────────────
+const useSQLEngine = () => {
+  const dbRef = useRef(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const initDb = async () => {
+      try {
+        const SQL = await initSqlJs({
+          locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${file}`
+        });
+        dbRef.current = new SQL.Database();
+        // Seed base tables
+        dbRef.current.run(`
+          CREATE TABLE IF NOT EXISTS employees(emp_id INT PRIMARY KEY, name TEXT, salary REAL, dept_id INT, hire_date TEXT, manager_id INT);
+          CREATE TABLE IF NOT EXISTS departments(dept_id INT PRIMARY KEY, dept_name TEXT, budget REAL);
+          CREATE TABLE IF NOT EXISTS orders(order_id INT PRIMARY KEY, emp_id INT, amount REAL, order_date TEXT, status TEXT);
+          CREATE TABLE IF NOT EXISTS customers(cust_id INT PRIMARY KEY, name TEXT, email TEXT, city TEXT);
+          INSERT OR IGNORE INTO departments VALUES(1,'Engineering',500000),(2,'Sales',300000),(3,'HR',150000),(4,'Finance',250000);
+          INSERT OR IGNORE INTO employees VALUES
+            (1,'Alice',85000,1,'2020-01-15',NULL),(2,'Bob',62000,2,'2021-03-10',1),
+            (3,'Charlie',92000,1,'2019-06-01',NULL),(4,'Diana',71000,3,'2022-01-20',1),
+            (5,'Eve',78000,1,'2020-09-05',3),(6,'Frank',55000,2,'2023-02-14',2),
+            (7,'Grace',95000,4,'2018-11-30',NULL),(8,'Henry',68000,3,'2021-07-22',4);
+          INSERT OR IGNORE INTO customers VALUES
+            (1,'Acme Corp','acme@example.com','New York'),
+            (2,'TechStart','tech@example.com','San Francisco'),
+            (3,'Global Inc','global@example.com','Chicago'),
+            (4,'Local Biz','local@example.com','Austin');
+          INSERT OR IGNORE INTO orders VALUES
+            (1,1,1200,'2024-01-10','shipped'),(2,2,800,'2024-01-12','pending'),
+            (3,1,400,'2024-02-05','delivered'),(4,3,2100,'2024-01-18','shipped'),
+            (5,2,300,'2024-02-20','pending'),(6,4,950,'2024-03-01','delivered');
+        `);
+        setReady(true);
+      } catch (e) { console.error('SQL init error', e); }
+    };
+    initDb();
+  }, []);
+
+  const runQuery = useCallback((sql) => {
+    if (!dbRef.current) return { error: 'DB not ready' };
+    try {
+      const results = dbRef.current.exec(sql);
+      if (!results.length) return { message: 'Query executed successfully (no rows returned)', rows: 0 };
+      return { columns: results[0].columns, data: results[0].values };
+    } catch (e) {
+      return { error: e.message };
+    }
+  }, []);
+
+  return { ready, runQuery };
+};
+
+// ─── SQL Editor Component ─────────────────────────────────────────────────────
+const SQLEditor = ({ defaultQuery = '', title = 'SQL Editor', runQuery }) => {
+  const [query, setQuery] = useState(defaultQuery);
+  const [result, setResult] = useState(null);
+  const [isRunning, setIsRunning] = useState(false);
+
+  const execute = () => {
+    setIsRunning(true);
+    setTimeout(() => {
+      const r = runQuery(query);
+      setResult(r);
+      setIsRunning(false);
+    }, 150);
+  };
+
+  const handleKeyDown = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') execute();
+  };
+
+  return (
+    <div className="editor-panel">
+      <div className="editor-header">
+        <span className="editor-title">⌨️ {title}</span>
+        <span style={{fontSize:'11px',color:'var(--text3)'}}>Ctrl+Enter to run</span>
+        <button className="btn-reset" onClick={() => { setQuery(defaultQuery); setResult(null); }}>Reset</button>
+        <button className="btn-run" onClick={execute} disabled={isRunning}>
+          {isRunning ? '⏳' : '▶'} Run Query
+        </button>
+      </div>
+      <textarea
+        className="editor-textarea"
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+        onKeyDown={handleKeyDown}
+        spellCheck={false}
+        placeholder="-- Write your SQL here..."
+      />
+      {result && (
+        <div className="output-panel">
+          <div className="output-header">
+            <span className={`output-status ${result.error ? 'status-err' : 'status-ok'}`}></span>
+            {result.error ? 'Error' : result.message ? 'Result' : `${result.data?.length || 0} row(s)`}
+          </div>
+          {result.error && <div className="output-error">❌ {result.error}</div>}
+          {result.message && <div className="output-affected">✅ {result.message}</div>}
+          {result.columns && (
+            <div className="output-table-wrap">
+              <table className="output-table">
+                <thead><tr>{result.columns.map((c,i) => <th key={i}>{c}</th>)}</tr></thead>
+                <tbody>{result.data.map((row,i) => (
+                  <tr key={i}>{row.map((cell,j) => <td key={j}>{cell === null ? <em style={{color:'var(--text3)'}}>NULL</em> : String(cell)}</td>)}</tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── Flowchart Component ──────────────────────────────────────────────────────
+const Flowchart = ({ nodes }) => {
+  if (!nodes || !nodes.length) return null;
+  return (
+    <div className="flowchart">
+      <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:'4px'}}>
+        {nodes.map(([label, cls], i) => (
+          <React.Fragment key={i}>
+            <div className={`fc-node ${cls}`}>{label}</div>
+            {i < nodes.length - 1 && cls !== 'fc-arrow' && nodes[i+1]?.[1] === 'fc-arrow' ? null : null}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ─── Code Block Component ─────────────────────────────────────────────────────
+const CodeBlock = ({ code, lang = 'SQL' }) => {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  const highlight = (text) => {
+    const lines = text.split('\n');
+    return lines.map((line, li) => {
+      const parts = [];
+      let rest = line;
+      // simple highlighting
+      const cmt = rest.match(/^(\s*)(--.*)/);
+      if (cmt) {
+        parts.push(<React.Fragment key={li}><span>{cmt[1]}</span><span className="cmt">{cmt[2]}</span></React.Fragment>);
+        return <div key={li}>{parts}</div>;
+      }
+      const keywords = /\b(SELECT|FROM|WHERE|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|ON|GROUP BY|GROUP|HAVING|ORDER BY|ORDER|BY|LIMIT|OFFSET|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|DROP|ALTER|INDEX|TRIGGER|PROCEDURE|FUNCTION|WITH|RECURSIVE|UNION|ALL|INTERSECT|EXCEPT|AS|AND|OR|NOT|IN|EXISTS|BETWEEN|LIKE|IS|NULL|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|CHECK|DEFAULT|BEGIN|END|CASE|WHEN|THEN|ELSE|FOR|EACH|ROW|BEFORE|AFTER|RAISE|CALL|RETURN|DECLARE|IF|WHILE|COALESCE|NULLIF|CAST|OVER|PARTITION|ROWS|UNBOUNDED|PRECEDING|FOLLOWING|CURRENT|AUTOINCREMENT|CASCADE|ABORT)\b/gi;
+      const fns = /\b(COUNT|SUM|AVG|MAX|MIN|UPPER|LOWER|LENGTH|SUBSTR|TRIM|ROUND|ABS|RANK|ROW_NUMBER|DENSE_RANK|LAG|LEAD|NTILE|STRFTIME|DATE|DATETIME|COALESCE|NULLIF|TYPEOF|REPLACE)\b/gi;
+      const strings = /'([^']*)'/g;
+      const nums = /\b(\d+\.?\d*)\b/g;
+      let html = rest
+        .replace(strings, (m) => `__STR__${m}__STR__`)
+        .replace(keywords, (m) => `__KW__${m}__KW__`)
+        .replace(fns, (m) => `__FN__${m}__FN__`)
+        .replace(nums, (m) => `__NUM__${m}__NUM__`);
+      const segments = html.split(/(__KW__|__FN__|__STR__|__NUM__)/);
+      let mode = null;
+      const rendered = segments.map((s, si) => {
+        if (s === '__KW__') { mode = 'kw'; return null; }
+        if (s === '__FN__') { mode = 'fn'; return null; }
+        if (s === '__STR__') { mode = mode === 'str' ? null : 'str'; return null; }
+        if (s === '__NUM__') { mode = mode === 'num' ? null : 'num'; return null; }
+        if (!s) return null;
+        if (mode === 'kw') { mode = null; return <span key={si} className="kw">{s}</span>; }
+        if (mode === 'fn') { mode = null; return <span key={si} className="fn">{s}</span>; }
+        if (mode === 'str') { return <span key={si} className="str">'{s}'</span>; }
+        if (mode === 'num') { mode = null; return <span key={si} className="num">{s}</span>; }
+        return <span key={si}>{s}</span>;
+      });
+      return <div key={li}>{rendered}</div>;
+    });
+  };
+
+  return (
+    <div className="code-block">
+      <div className="code-header">
+        <span className="code-lang">{lang}</span>
+        <span className="code-copy" onClick={copy}>{copied ? '✓ Copied' : 'Copy'}</span>
+      </div>
+      <div className="code-body">
+        <pre>{code}</pre>
+      </div>
+    </div>
+  );
+};
+
+// ─── Practice Section ─────────────────────────────────────────────────────────
+const PracticeSection = ({ problems, runQuery }) => {
+  const [filter, setFilter] = useState('all');
+  const [expanded, setExpanded] = useState(null);
+  const [showHint, setShowHint] = useState({});
+  const [showSol, setShowSol] = useState({});
+  const [answers, setAnswers] = useState({});
+  const [feedback, setFeedback] = useState({});
+
+  const filtered = problems.filter(p => filter === 'all' || p.difficulty === filter);
+
+  const checkAnswer = (i, problem) => {
+    const ans = answers[i] || '';
+    if (!ans.trim()) return;
+    const r = runQuery(ans);
+    if (r.error) {
+      setFeedback({ ...feedback, [i]: { type: 'error', msg: r.error } });
+    } else {
+      const correct = runQuery(problem.solution);
+      const eq = JSON.stringify(r) === JSON.stringify(correct);
+      setFeedback({ ...feedback, [i]: { type: eq ? 'success' : 'info', msg: eq ? '✅ Correct! Great job!' : '🔍 Query ran but output differs from expected. Check your logic.' } });
+    }
+  };
+
+  return (
+    <div className="practice-panel">
+      <div className="practice-filters">
+        {['all','beginner','intermediate','advanced'].map(f => (
+          <button key={f} className={`filter-btn ${filter===f?'active':''}`} onClick={()=>setFilter(f)}>
+            {f.charAt(0).toUpperCase()+f.slice(1)}
+          </button>
+        ))}
+      </div>
+      {filtered.map((problem, i) => (
+        <div key={i} className={`problem-card ${expanded===i?'expanded':''}`}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',cursor:'pointer'}} onClick={()=>setExpanded(expanded===i?null:i)}>
+            <div>
+              <div className="problem-title">#{i+1} {problem.title}</div>
+              <div className="problem-meta">
+                <span className={`module-tag tag-${problem.difficulty}`}>{problem.difficulty}</span>
+              </div>
+              <div className="problem-desc">{problem.desc}</div>
+            </div>
+            <span style={{color:'var(--text3)',fontSize:'18px'}}>{expanded===i?'▲':'▼'}</span>
+          </div>
+          {expanded === i && (
+            <div style={{marginTop:'14px'}}>
+              <div style={{display:'flex',gap:'8px',marginBottom:'10px',flexWrap:'wrap'}}>
+                <button className="filter-btn" onClick={()=>setShowHint({...showHint,[i]:!showHint[i]})}>
+                  💡 {showHint[i]?'Hide Hint':'Show Hint'}
+                </button>
+                <button className="filter-btn" onClick={()=>setShowSol({...showSol,[i]:!showSol[i]})}>
+                  👁 {showSol[i]?'Hide Solution':'Show Solution'}
+                </button>
+              </div>
+              {showHint[i] && <div className="hint-box">💡 Hint: {problem.hint}</div>}
+              {showSol[i] && <div className="solution-box"><CodeBlock code={problem.solution} /></div>}
+              <SQLEditor
+                title="Your Solution"
+                defaultQuery={`-- ${problem.title}\n`}
+                runQuery={runQuery}
+              />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ─── Quiz Component ────────────────────────────────────────────────────────────
+const QuizSection = ({ quizzes, topicTitle }) => {
+  const [phase, setPhase] = useState('start');
+  const [current, setCurrent] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [answered, setAnswered] = useState(false);
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(30);
+  const timerRef = useRef();
+
+  useEffect(() => {
+    if (phase !== 'quiz') return;
+    setTimeLeft(30);
+    timerRef.current = setInterval(() => {
+      setTimeLeft(t => {
+        if (t <= 1) {
+          clearInterval(timerRef.current);
+          if (!answered) setAnswered(true);
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timerRef.current);
+  }, [current, phase]);
+
+  const select = (idx) => {
+    if (answered) return;
+    setSelected(idx);
+    setAnswered(true);
+    clearInterval(timerRef.current);
+    if (idx === quizzes[current].ans) setScore(s => s + 1);
+  };
+
+  const next = () => {
+    if (current + 1 >= quizzes.length) {
+      setPhase('result');
+    } else {
+      setCurrent(c => c + 1);
+      setSelected(null);
+      setAnswered(false);
+    }
+  };
+
+  const restart = () => {
+    setPhase('start'); setCurrent(0); setSelected(null);
+    setAnswered(false); setScore(0);
+  };
+
+  if (phase === 'start') return (
+    <div className="quiz-start">
+      <div style={{fontSize:'48px',marginBottom:'12px'}}>🧠</div>
+      <h2>Quiz: {topicTitle}</h2>
+      <p>{quizzes.length} questions • 30 seconds each</p>
+      <button className="btn-primary" onClick={() => setPhase('quiz')}>Start Quiz</button>
+    </div>
+  );
+
+  if (phase === 'result') {
+    const pct = Math.round(score / quizzes.length * 100);
+    const grade = pct >= 80 ? '🌟 Excellent!' : pct >= 60 ? '👍 Good job!' : '📚 Keep studying!';
+    return (
+      <div className="quiz-result">
+        <div className="result-score" style={{color: pct>=80?'var(--success)':pct>=60?'var(--warning)':'var(--danger)'}}>
+          {pct}%
+        </div>
+        <div className="result-grade">{grade} {score}/{quizzes.length} correct</div>
+        <div style={{display:'flex',gap:'12px',justifyContent:'center'}}>
+          <button className="btn-primary" onClick={restart}>Try Again</button>
+        </div>
+      </div>
+    );
+  }
+
+  const q = quizzes[current];
+  return (
+    <div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'16px'}}>
+        <span style={{fontSize:'13px',color:'var(--text3)'}}>Question {current+1}/{quizzes.length}</span>
+        <div className="quiz-timer">
+          ⏱ {timeLeft}s
+        </div>
+      </div>
+      <div className="quiz-progress-bar">
+        <div className="quiz-progress-fill" style={{width:`${(current/quizzes.length)*100}%`}}></div>
+      </div>
+      <div className="quiz-question">
+        <div className="quiz-q-text">{q.q}</div>
+        <div className="quiz-options">
+          {q.opts.map((opt, i) => {
+            let cls = 'quiz-option';
+            if (answered) {
+              cls += ' disabled';
+              if (i === q.ans) cls += ' correct';
+              else if (i === selected) cls += ' wrong';
+            } else if (i === selected) cls += ' selected';
+            return (
+              <button key={i} className={cls} onClick={() => select(i)}>
+                <span style={{color:'var(--text3)',marginRight:'8px'}}>{String.fromCharCode(65+i)}.</span> {opt}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {answered && (
+        <div style={{marginTop:'16px',display:'flex',justifyContent:'flex-end'}}>
+          <button className="btn-primary" onClick={next}>
+            {current+1<quizzes.length?'Next →':'View Results'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── Fill in the Blanks ───────────────────────────────────────────────────────
+const FillBlanks = () => {
+  const [current, setCurrent] = useState(0);
+  const [inputs, setInputs] = useState(['']);
+  const [checked, setChecked] = useState(false);
+  const ex = FILL_EXERCISES[current];
+
+  const check = () => setChecked(true);
+  const next = () => { setCurrent((current+1)%FILL_EXERCISES.length); setInputs(['']); setChecked(false); };
+
+  const parts = ex.template.split('____');
+  return (
+    <div>
+      <div style={{marginBottom:'16px',fontSize:'13px',color:'var(--text2)'}}>
+        💡 Hint: {ex.hint}
+      </div>
+      <div className="fill-blank">
+        {parts.map((part, i) => (
+          <React.Fragment key={i}>
+            <span>{part}</span>
+            {i < parts.length-1 && (
+              <input
+                className="blank-input"
+                value={inputs[i]||''}
+                onChange={e => { const n=[...inputs]; n[i]=e.target.value; setInputs(n); }}
+                style={{width:`${Math.max(60,(inputs[i]||'').length*10+20)}px`}}
+              />
+            )}
+          </React.Fragment>
+        ))}
+      </div>
+      {checked && (
+        <div style={{marginTop:'12px'}}>
+          {ex.blanks.every((b,i)=>inputs[i]?.trim().toUpperCase()===b.toUpperCase())
+            ? <div className="info-box" style={{background:'rgba(0,212,170,0.08)',borderColor:'rgba(0,212,170,0.3)'}}>✅ Correct! Well done.</div>
+            : <div className="warning-box">❌ Not quite. Expected: <strong style={{color:'var(--accent)'}}>{ex.blanks.join(', ')}</strong></div>
+          }
+        </div>
+      )}
+      <div style={{display:'flex',gap:'10px',marginTop:'14px'}}>
+        <button className="btn-primary" onClick={check}>Check Answer</button>
+        <button className="btn-outline" onClick={next}>Next Exercise →</button>
+      </div>
+    </div>
+  );
+};
+
+// ─── Debug Exercise ───────────────────────────────────────────────────────────
+const DebugExercise = ({ runQuery }) => {
+  const [current, setCurrent] = useState(0);
+  const [userSql, setUserSql] = useState(DEBUG_EXERCISES[0].buggy);
+  const [showFixed, setShowFixed] = useState(false);
+  const ex = DEBUG_EXERCISES[current];
+  const next = () => { const n=(current+1)%DEBUG_EXERCISES.length; setCurrent(n); setUserSql(DEBUG_EXERCISES[n].buggy); setShowFixed(false); };
+
+  return (
+    <div>
+      <div className="warning-box" style={{marginBottom:'12px'}}>
+        🐛 <strong>Task:</strong> {ex.desc}
+      </div>
+      <div style={{fontSize:'12px',color:'var(--text3)',marginBottom:'8px'}}>Edit the buggy query below:</div>
+      <SQLEditor
+        key={current}
+        title="Debug This Query"
+        defaultQuery={ex.buggy}
+        runQuery={runQuery}
+      />
+      <div style={{display:'flex',gap:'10px',marginTop:'12px'}}>
+        <button className="filter-btn" onClick={() => setShowFixed(!showFixed)}>
+          {showFixed?'Hide':'Show'} Fixed Version
+        </button>
+        <button className="btn-outline" onClick={next}>Next Bug →</button>
+      </div>
+      {showFixed && <div style={{marginTop:'10px'}}><CodeBlock code={ex.fixed} /></div>}
+    </div>
+  );
+};
+
+// ─── Topic View ────────────────────────────────────────────────────────────────
+const TopicView = ({ topic, runQuery, onBack, bookmarks, toggleBookmark, markComplete, completed }) => {
+  const [tab, setTab] = useState('learn');
+
+  return (
+    <div className="topic-view">
+      <div className="topic-content">
+        <div className="topic-header">
+          <div className="topic-breadcrumb">
+            <span onClick={onBack}>← Back</span> / Module {topic.id} / {topic.title}
+          </div>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+            <div>
+              <div className="topic-title">{topic.icon} {topic.title}</div>
+              <div className="topic-meta">
+                <span className={`module-tag tag-${topic.tag}`}>{topic.tag}</span>
+                <span>Module {topic.id} of {TOPICS.length}</span>
+                {completed.includes(topic.id) && <span style={{color:'var(--success)'}}>✅ Completed</span>}
+              </div>
+            </div>
+            <div style={{display:'flex',gap:'8px'}}>
+              <button className={`bookmark-btn ${bookmarks.includes(topic.id)?'bookmarked':''}`} onClick={()=>toggleBookmark(topic.id)}>
+                {bookmarks.includes(topic.id)?'🔖 Saved':'🔖 Save'}
+              </button>
+              {!completed.includes(topic.id) && (
+                <button className="btn-primary" onClick={()=>markComplete(topic.id)}>✓ Mark Complete</button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="tab-nav">
+          {['learn','practice','quiz','code'].map(t => (
+            <button key={t} className={`tab-btn ${tab===t?'active':''}`} onClick={()=>setTab(t)}>
+              {t==='learn'?'📖 Learn':t==='practice'?'🎯 Practice':t==='quiz'?'🧠 Quiz':'💻 Code Lab'}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'learn' && (
+          <div>
+            {/* Interview Definition */}
+            <div className="content-block">
+              <div className="block-title">
+                Definition
+                <span className="block-badge badge-interview">INTERVIEW</span>
+                <span className="block-badge badge-viva">VIVA</span>
+              </div>
+              <div className="definition-box">{topic.definition}</div>
+            </div>
+
+            {/* VIVA Points */}
+            <div className="content-block">
+              <div className="block-title">📌 Key Points for Viva</div>
+              <div style={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'14px 18px'}}>
+                {topic.vivaPoints.map((p, i) => (
+                  <div key={i} style={{display:'flex',gap:'10px',padding:'5px 0',borderBottom:i<topic.vivaPoints.length-1?'1px solid var(--border)':'none',fontSize:'13px',color:'var(--text2)',lineHeight:'1.5'}}>
+                    <span style={{color:'var(--accent)',minWidth:'20px',fontWeight:'600'}}>{i+1}.</span>
+                    <span>{p}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Flowchart */}
+            {topic.flowchart?.length > 0 && (
+              <div className="content-block">
+                <div className="block-title">🔀 Visual Flow</div>
+                <Flowchart nodes={topic.flowchart} />
+              </div>
+            )}
+
+            {/* Syntax */}
+            <div className="content-block">
+              <div className="block-title">📝 Syntax Breakdown</div>
+              <CodeBlock code={topic.syntax} />
+            </div>
+
+            {/* Examples */}
+            <div className="content-block">
+              <div className="block-title">💡 Examples</div>
+              <div className="two-col">
+                {topic.examples.map((ex, i) => (
+                  <div key={i} className="example-card">
+                    <div className="example-title">{ex.title}</div>
+                    <div className="example-text"><code style={{fontFamily:'var(--mono)',fontSize:'11px'}}>{ex.sql}</code></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Real World */}
+            <div className="content-block">
+              <div className="block-title">🌍 Real-World Use Cases</div>
+              <div className="info-box">🏢 {topic.realWorld}</div>
+            </div>
+
+            {/* Try it */}
+            <div className="content-block">
+              <div className="block-title">⚡ Try It Now</div>
+              <SQLEditor
+                title={`${topic.title} — Interactive Demo`}
+                defaultQuery={topic.defaultQuery}
+                runQuery={runQuery}
+              />
+            </div>
+          </div>
+        )}
+
+        {tab === 'practice' && (
+          <div>
+            <div style={{marginBottom:'20px'}}>
+              <div className="block-title">🎯 Practice Problems</div>
+              <div className="info-box">Solve each problem by writing SQL in the editor. Use hints if stuck.</div>
+            </div>
+            <PracticeSection problems={topic.problems} runQuery={runQuery} />
+          </div>
+        )}
+
+        {tab === 'quiz' && (
+          <div>
+            <QuizSection quizzes={topic.quizzes} topicTitle={topic.title} />
+          </div>
+        )}
+
+        {tab === 'code' && (
+          <div>
+            <div className="block-title">🧩 Fill in the Blanks</div>
+            <FillBlanks />
+            <div className="divider" />
+            <div className="block-title">🐛 Debug the Query</div>
+            <DebugExercise runQuery={runQuery} />
+            <div className="divider" />
+            <div className="block-title">✍️ Free Code Challenge</div>
+            <SQLEditor
+              title="Open Challenge"
+              defaultQuery={`-- Try anything with the pre-loaded tables:\n-- employees, departments, orders, customers\n\nSELECT * FROM employees LIMIT 5;`}
+              runQuery={runQuery}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Topic Sidebar */}
+      <div className="topic-sidebar">
+        <div className="topic-sidebar-inner">
+          <div className="sidebar-widget">
+            <div className="sw-title">Quick Reference</div>
+            {topic.cheatsheet.map((item, i) => (
+              <div key={i} className="cheat-item">
+                <span>{item.cmd}</span> — {item.desc}
+              </div>
+            ))}
+          </div>
+          <div className="sidebar-widget">
+            <div className="sw-title">Related Topics</div>
+            {topic.relatedTopics.map(id => {
+              const t = TOPICS.find(x => x.id === id);
+              return t ? (
+                <div key={id} className="related-link">
+                  <span>{t.icon}</span> {t.title}
+                </div>
+              ) : null;
+            })}
+          </div>
+          <div className="sidebar-widget">
+            <div className="sw-title">Progress</div>
+            <div style={{fontSize:'13px',color:'var(--text2)',lineHeight:'1.6'}}>
+              <div>📖 {topic.vivaPoints.length} key concepts</div>
+              <div>🎯 {topic.problems.length} practice problems</div>
+              <div>🧠 {topic.quizzes.length} quiz questions</div>
+            </div>
+          </div>
+          <div className="sidebar-widget">
+            <div className="sw-title">Pre-loaded Tables</div>
+            <div style={{fontSize:'12px',color:'var(--text3)',lineHeight:'1.8',fontFamily:'var(--mono)'}}>
+              <div>📋 employees (8 rows)</div>
+              <div>📋 departments (4 rows)</div>
+              <div>📋 orders (6 rows)</div>
+              <div>📋 customers (4 rows)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Mock Test ─────────────────────────────────────────────────────────────────
+const MockTest = ({ runQuery }) => {
+  const ALL_Q = TOPICS.flatMap(t => t.quizzes.map(q => ({ ...q, topic: t.title })));
+  const SAMPLE = ALL_Q.sort(()=>0.5-Math.random()).slice(0,10);
+  const [phase, setPhase] = useState('start');
+  const [current, setCurrent] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [totalTime, setTotalTime] = useState(300);
+  const timerRef = useRef();
+
+  useEffect(() => {
+    if (phase !== 'quiz') return;
+    timerRef.current = setInterval(() => {
+      setTotalTime(t => { if (t<=1) { clearInterval(timerRef.current); setPhase('result'); return 0; } return t-1; });
+    }, 1000);
+    return () => clearInterval(timerRef.current);
+  }, [phase]);
+
+  const selectAns = (idx) => { if (selected!==null) return; setSelected(idx); };
+  const next = () => {
+    const newAnswers = [...answers, { q: SAMPLE[current], selected, correct: selected===SAMPLE[current].ans }];
+    setAnswers(newAnswers);
+    if (current+1>=SAMPLE.length) { clearInterval(timerRef.current); setPhase('result'); }
+    else { setCurrent(c=>c+1); setSelected(null); }
+  };
+
+  if (phase === 'start') return (
+    <div style={{padding:'32px'}}>
+      <div style={{maxWidth:'600px',margin:'0 auto',textAlign:'center',paddingTop:'60px'}}>
+        <div style={{fontSize:'56px',marginBottom:'16px'}}>📝</div>
+        <h2 style={{fontSize:'24px',fontWeight:'700',marginBottom:'8px'}}>SQL Mock Test</h2>
+        <p style={{color:'var(--text2)',marginBottom:'24px',lineHeight:'1.6'}}>
+          10 mixed-topic questions · 5 minutes · Auto-graded<br/>
+          Tests concepts from all 16 SQL modules
+        </p>
+        <div className="stats-row" style={{gridTemplateColumns:'repeat(3,1fr)',marginBottom:'28px'}}>
+          <div className="stat-card"><div className="stat-num" style={{color:'var(--accent)'}}>10</div><div className="stat-label">Questions</div></div>
+          <div className="stat-card"><div className="stat-num" style={{color:'var(--warning)'}}>5:00</div><div className="stat-label">Time Limit</div></div>
+          <div className="stat-card"><div className="stat-num" style={{color:'var(--success)'}}>16</div><div className="stat-label">Topics</div></div>
+        </div>
+        <button className="btn-primary" style={{padding:'12px 32px',fontSize:'15px'}} onClick={()=>setPhase('quiz')}>
+          Start Test →
+        </button>
+      </div>
+    </div>
+  );
+
+  if (phase === 'result') {
+    const score = answers.filter(a=>a.correct).length;
+    const pct = Math.round(score/answers.length*100);
+    const weak = [...new Set(answers.filter(a=>!a.correct).map(a=>a.q.topic))];
+    return (
+      <div style={{padding:'32px',maxWidth:'700px'}}>
+        <h2 style={{fontSize:'22px',marginBottom:'24px'}}>📊 Test Results</h2>
+        <div className="stats-row" style={{gridTemplateColumns:'repeat(4,1fr)',marginBottom:'28px'}}>
+          <div className="stat-card"><div className="stat-num" style={{color:pct>=80?'var(--success)':pct>=60?'var(--warning)':'var(--danger)'}}>{pct}%</div><div className="stat-label">Score</div></div>
+          <div className="stat-card"><div className="stat-num" style={{color:'var(--success)'}}>{score}</div><div className="stat-label">Correct</div></div>
+          <div className="stat-card"><div className="stat-num" style={{color:'var(--danger)'}}>{answers.length-score}</div><div className="stat-label">Wrong</div></div>
+          <div className="stat-card"><div className="stat-num">{300-totalTime}s</div><div className="stat-label">Time Used</div></div>
+        </div>
+        {weak.length > 0 && (
+          <div className="warning-box" style={{marginBottom:'20px'}}>
+            <strong>⚠️ Topics to review:</strong> {weak.join(', ')}
+          </div>
+        )}
+        <div>
+          {answers.map((a,i)=>(
+            <div key={i} style={{display:'flex',gap:'12px',padding:'12px',background:'var(--surface)',border:'1px solid var(--border)',borderRadius:'var(--radius)',marginBottom:'8px',alignItems:'flex-start'}}>
+              <span style={{fontSize:'16px'}}>{a.correct?'✅':'❌'}</span>
+              <div style={{flex:1}}>
+                <div style={{fontSize:'13px',marginBottom:'4px'}}>{a.q.q}</div>
+                <div style={{fontSize:'11px',color:'var(--text3)'}}>Topic: {a.q.topic}</div>
+                {!a.correct && <div style={{fontSize:'12px',color:'var(--success)',marginTop:'4px'}}>Answer: {a.q.opts[a.q.ans]}</div>}
+              </div>
+            </div>
+          ))}
+        </div>
+        <button className="btn-primary" style={{marginTop:'20px'}} onClick={()=>{setPhase('start');setCurrent(0);setAnswers([]);setSelected(null);setTotalTime(300);}}>Retake Test</button>
+      </div>
+    );
+  }
+
+  const q = SAMPLE[current];
+  const mins = Math.floor(totalTime/60);
+  const secs = totalTime%60;
+  return (
+    <div style={{padding:'32px',maxWidth:'700px'}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'20px'}}>
+        <span style={{fontSize:'14px',color:'var(--text2)'}}>Question {current+1}/10 — <em style={{color:'var(--accent)'}}>{q.topic}</em></span>
+        <div className="quiz-timer" style={{background:totalTime<60?'rgba(255,107,107,0.1)':'var(--bg2)',borderColor:totalTime<60?'var(--danger)':'var(--border)',color:totalTime<60?'var(--danger)':'var(--text)'}}>
+          ⏱ {mins}:{String(secs).padStart(2,'0')}
+        </div>
+      </div>
+      <div className="quiz-progress-bar" style={{marginBottom:'24px'}}>
+        <div className="quiz-progress-fill" style={{width:`${current/10*100}%`}}></div>
+      </div>
+      <div className="quiz-q-text">{q.q}</div>
+      <div className="quiz-options">
+        {q.opts.map((opt,i)=>{
+          let cls='quiz-option';
+          if (selected!==null) {
+            cls+=' disabled';
+            if (i===q.ans) cls+=' correct';
+            else if (i===selected) cls+=' wrong';
+          }
+          return <button key={i} className={cls} onClick={()=>selectAns(i)}>
+            <span style={{color:'var(--text3)',marginRight:'8px'}}>{String.fromCharCode(65+i)}.</span>{opt}
+          </button>;
+        })}
+      </div>
+      {selected!==null && (
+        <div style={{marginTop:'16px',display:'flex',justifyContent:'flex-end'}}>
+          <button className="btn-primary" onClick={next}>{current+1<SAMPLE.length?'Next →':'Finish'}</button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── Dashboard ─────────────────────────────────────────────────────────────────
+const Dashboard = ({ onSelectTopic, completed, bookmarks }) => {
+  const pct = Math.round(completed.length / TOPICS.length * 100);
+  return (
+    <div className="dashboard">
+      <div className="dashboard-hero">
+        <div className="hero-title">Master SQL from Zero to Analytics 🚀</div>
+        <div className="hero-sub">
+          16 comprehensive modules covering everything from basic queries to advanced analytics.
+          Each topic includes theory, interactive coding, practice problems, and quizzes.
+        </div>
+        <div className="hero-cta">
+          <button className="btn-primary" onClick={() => onSelectTopic(TOPICS.find(t=>!completed.includes(t.id)) || TOPICS[0])}>
+            {completed.length === 0 ? '🎯 Start Learning' : '▶ Continue Learning'}
+          </button>
+          <button className="btn-outline" onClick={() => onSelectTopic(null, 'test')}>📝 Take Mock Test</button>
+        </div>
+      </div>
+
+      <div className="stats-row">
+        <div className="stat-card">
+          <div className="stat-num" style={{color:'var(--accent)'}}>{completed.length}/{TOPICS.length}</div>
+          <div className="stat-label">Modules Completed</div>
+          <div className="progress-mini" style={{margin:'8px 0 0'}}>
+            <div className="progress-mini-fill" style={{width:`${pct}%`}}></div>
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-num" style={{color:'var(--success)'}}>{pct}%</div>
+          <div className="stat-label">Overall Progress</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-num" style={{color:'var(--warning)'}}>{bookmarks.length}</div>
+          <div className="stat-label">Saved Topics</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-num" style={{color:'var(--accent2)'}}>{TOPICS.reduce((a,t)=>a+t.problems.length,0)}</div>
+          <div className="stat-label">Total Problems</div>
+        </div>
+      </div>
+
+      <div className="section-title">📚 All Modules</div>
+      <div className="modules-grid">
+        {TOPICS.map(topic => (
+          <div
+            key={topic.id}
+            className={`module-card ${completed.includes(topic.id)?'completed':''}`}
+            onClick={() => onSelectTopic(topic)}
+          >
+            <div className="module-icon">{topic.icon}</div>
+            <div className="module-num">MODULE {topic.id}</div>
+            <div className="module-title">{topic.title}</div>
+            <div className="module-desc">{topic.desc}</div>
+            <div className="module-footer">
+              <span className={`module-tag tag-${topic.tag}`}>{topic.tag}</span>
+              {completed.includes(topic.id)
+                ? <div className="nav-check">✓</div>
+                : <span className="module-progress">{topic.problems.length} problems</span>
+              }
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ─── MAIN APP ──────────────────────────────────────────────────────────────────
+const App = () => {
+  const { ready, runQuery } = useSQLEngine();
+  const [view, setView] = useState('dashboard');
+  const [currentTopic, setCurrentTopic] = useState(null);
+  const [darkMode, setDarkMode] = useState(true);
+  const [search, setSearch] = useState('');
+  const [completed, setCompleted] = useState([]);
+  const [bookmarks, setBookmarks] = useState([]);
+  const [streak, setStreak] = useState(3);
+  const [xp, setXp] = useState(350);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+  }, [darkMode]);
+
+  const selectTopic = (topic, special) => {
+    if (special === 'test') { setView('test'); setCurrentTopic(null); return; }
+    setCurrentTopic(topic);
+    setView('topic');
+  };
+
+  const markComplete = (id) => {
+    if (!completed.includes(id)) {
+      setCompleted([...completed, id]);
+      setXp(x => x + 100);
+    }
+  };
+
+  const toggleBookmark = (id) => {
+    setBookmarks(b => b.includes(id) ? b.filter(x=>x!==id) : [...b, id]);
+  };
+
+  const filtered = search ? TOPICS.filter(t =>
+    t.title.toLowerCase().includes(search.toLowerCase()) ||
+    t.desc.toLowerCase().includes(search.toLowerCase())
+  ) : null;
+
+  const pct = Math.round(completed.length / TOPICS.length * 100);
+
+  return (
+    <div>
+      {/* TOPBAR */}
+      <div className="topbar">
+        <button className="btn-icon" onClick={()=>setSidebarCollapsed(!sidebarCollapsed)} title="Toggle sidebar">
+          ☰
+        </button>
+        <div className="topbar-logo" onClick={()=>{setView('dashboard');setCurrentTopic(null);}}>
+          SQLMastery
+        </div>
+        <div className="topbar-search">
+          <span style={{color:'var(--text3)'}}>🔍</span>
+          <input
+            value={search}
+            onChange={e=>setSearch(e.target.value)}
+            placeholder="Search topics..."
+            onFocus={()=>setView('search')}
+          />
+        </div>
+        <div className="topbar-right">
+          <div className="streak-badge">🔥 {streak} day streak</div>
+          <div className="xp-badge">⭐ {xp} XP</div>
+          <button className="btn-icon" onClick={()=>setDarkMode(!darkMode)} title="Toggle theme">
+            {darkMode ? '☀️' : '🌙'}
+          </button>
+        </div>
+      </div>
+
+      {/* LAYOUT */}
+      <div className="app-layout">
+        {/* SIDEBAR */}
+        <div className={`sidebar ${sidebarCollapsed?'collapsed':''}`}>
+          <div className="sidebar-section">
+            {!sidebarCollapsed && <div className="sidebar-label">Navigation</div>}
+          </div>
+          {[
+            { icon:'🏠', label:'Dashboard', action:()=>{setView('dashboard');setCurrentTopic(null);}, active: view==='dashboard' },
+            { icon:'📝', label:'Mock Test', action:()=>setView('test'), active: view==='test' },
+            { icon:'🔖', label:'Bookmarks', action:()=>setView('bookmarks'), active: view==='bookmarks' },
+          ].map((item,i) => (
+            <div key={i} className={`nav-item ${item.active?'active':''}`} onClick={item.action}>
+              <span className="nav-icon">{item.icon}</span>
+              {!sidebarCollapsed && <span className="nav-text">{item.label}</span>}
+            </div>
+          ))}
+
+          <div className="divider" style={{margin:'8px 12px'}}></div>
+          <div className="sidebar-section">
+            {!sidebarCollapsed && <div className="sidebar-label">Modules</div>}
+          </div>
+          {!sidebarCollapsed && (
+            <div style={{padding:'0 12px 4px'}}>
+              <div className="progress-mini">
+                <div className="progress-mini-fill" style={{width:`${pct}%`}}></div>
+              </div>
+              <div style={{fontSize:'11px',color:'var(--text3)',marginTop:'4px',textAlign:'right'}}>{pct}% complete</div>
+            </div>
+          )}
+          {TOPICS.map(topic => (
+            <div
+              key={topic.id}
+              className={`nav-item ${currentTopic?.id===topic.id?'active':''}`}
+              onClick={()=>selectTopic(topic)}
+              title={topic.title}
+            >
+              <span className="nav-icon">{topic.icon}</span>
+              {!sidebarCollapsed && <span className="nav-text">{topic.title}</span>}
+              {!sidebarCollapsed && completed.includes(topic.id) && <div className="nav-check">✓</div>}
+              {!sidebarCollapsed && bookmarks.includes(topic.id) && <span style={{fontSize:'10px',color:'var(--warning)'}}>🔖</span>}
+            </div>
+          ))}
+        </div>
+
+        {/* MAIN */}
+        <div className="main">
+          {!ready && (
+            <div className="loading">
+              <span className="spin">⟳</span> Initializing SQL engine...
+            </div>
+          )}
+
+          {ready && view === 'dashboard' && (
+            <Dashboard onSelectTopic={selectTopic} completed={completed} bookmarks={bookmarks} />
+          )}
+
+          {ready && view === 'topic' && currentTopic && (
+            <TopicView
+              topic={currentTopic}
+              runQuery={runQuery}
+              onBack={()=>{setView('dashboard');setCurrentTopic(null);}}
+              bookmarks={bookmarks}
+              toggleBookmark={toggleBookmark}
+              markComplete={markComplete}
+              completed={completed}
+            />
+          )}
+
+          {ready && view === 'test' && (
+            <MockTest runQuery={runQuery} />
+          )}
+
+          {ready && view === 'bookmarks' && (
+            <div style={{padding:'32px'}}>
+              <h2 style={{fontSize:'22px',fontWeight:'700',marginBottom:'20px'}}>🔖 Saved Topics</h2>
+              {bookmarks.length === 0 ? (
+                <div className="info-box">No bookmarks yet. Click "Save" on any topic to bookmark it.</div>
+              ) : (
+                <div className="modules-grid">
+                  {TOPICS.filter(t=>bookmarks.includes(t.id)).map(topic=>(
+                    <div key={topic.id} className="module-card" onClick={()=>selectTopic(topic)}>
+                      <div className="module-icon">{topic.icon}</div>
+                      <div className="module-num">MODULE {topic.id}</div>
+                      <div className="module-title">{topic.title}</div>
+                      <div className="module-desc">{topic.desc}</div>
+                      <div className="module-footer">
+                        <span className={`module-tag tag-${topic.tag}`}>{topic.tag}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {ready && view === 'search' && (
+            <div style={{padding:'32px'}}>
+              <h2 style={{fontSize:'18px',fontWeight:'600',marginBottom:'16px'}}>
+                🔍 Search results {search ? `for "${search}"` : '— All topics'}
+              </h2>
+              <div className="modules-grid">
+                {(filtered || TOPICS).map(topic=>(
+                  <div key={topic.id} className="module-card" onClick={()=>selectTopic(topic)}>
+                    <div className="module-icon">{topic.icon}</div>
+                    <div className="module-num">MODULE {topic.id}</div>
+                    <div className="module-title">{topic.title}</div>
+                    <div className="module-desc">{topic.desc}</div>
+                    <div className="module-footer">
+                      <span className={`module-tag tag-${topic.tag}`}>{topic.tag}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+ReactDOM.render(<App />, document.getElementById('root'));
+</script>
+</body>
+</html>
